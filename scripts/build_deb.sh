@@ -2,7 +2,7 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="0.5.0"
+VERSION="0.6.0"
 MAINTAINER="otetswoo"
 DESCRIPTION="GUI Android application manager using ADB"
 

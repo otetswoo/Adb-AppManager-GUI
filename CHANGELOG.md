@@ -4,7 +4,7 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.6.0] — 2026-12-25
 
 ### Added
 - Inline **Device screen** panel on the device page with **Show**/**Stop** buttons and a gear button that expands mirroring options.
