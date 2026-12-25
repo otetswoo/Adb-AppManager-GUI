@@ -5,7 +5,7 @@
 - Linux desktop (X11 or Wayland session);
 - Python 3.10+ with PyQt5;
 - `adb` (Android platform tools): `android-tools` on ALT Linux, `adb` on Debian/Ubuntu;
-- optional: `scrcpy` for screen mirroring.
+- `scrcpy` for screen mirroring: packages and `instal.sh` install it automatically; when running from source, install it separately.
 
 On the Android device enable **Settings → About phone → tap Build number 7 times**, then **Developer options → USB debugging**. Connect the device with a USB cable and confirm the authorization prompt on its screen.
 
@@ -19,7 +19,7 @@ Install or update:
 curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/instal.sh | bash
 ```
 
-The script detects the distribution and package manager (DEB or RPM), picks the asset for the host architecture, installs it with the system package manager (asking for `sudo` only for installation), and then:
+The script detects the distribution and package manager (DEB or RPM), picks the asset for the host architecture, installs `scrcpy` automatically if it is missing, installs the application package with the system package manager (asking for `sudo` only for installation), and then:
 
 - removes stale user icon caches (`~/.cache/icon-cache.kcache`, GTK 3/4 icon caches);
 - regenerates the system and user `hicolor` icon theme caches (`gtk-update-icon-cache`, `gtk4-update-icon-cache`, `xdg-icon-resource`);

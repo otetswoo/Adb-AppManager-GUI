@@ -3,7 +3,6 @@
 from src.android_manager.core.adb_controller import AdbController, PackageInfo
 from src.android_manager.ui.files_page import FilesPage
 from src.android_manager.ui.main_window import MainWindow
-from src.android_manager.ui.mirror_page import MirrorPage
 from src.android_manager.utils.constants import (
     STATUS_DISABLED,
     STATUS_ENABLED,
@@ -113,7 +112,8 @@ def test_navigation_device_hub_and_modes(qapp, monkeypatch):
     assert window.stack.currentIndex() == MainWindow.PAGE_DEVICE
     assert "Galaxy A52" in window.device_page.title_label.text()
     assert window.device_page.serial == "R58M123"
-    assert set(window.device_page.cards) == {"mirror", "apps", "files"}
+    assert set(window.device_page.cards) == {"apps", "files"}
+    assert window.device_page.mirror_panel.device == "R58M123"
 
     window.device_page.mode_selected.emit("apps")
     assert window.stack.currentIndex() == MainWindow.PAGE_APPS
@@ -127,11 +127,6 @@ def test_navigation_device_hub_and_modes(qapp, monkeypatch):
     assert window.files_page.device == "R58M123"
 
     window.files_page.back_requested.emit()
-    window.device_page.mode_selected.emit("mirror")
-    assert window.stack.currentIndex() == MainWindow.PAGE_MIRROR
-    assert window.mirror_page.device == "R58M123"
-
-    window.mirror_page.back_requested.emit()
     assert window.stack.currentIndex() == MainWindow.PAGE_DEVICE
 
     window.device_page.back_requested.emit()
@@ -253,59 +248,3 @@ def test_files_page_listing_and_navigation(qapp):
     page.close()
 
 
-def test_mirror_page_collapsed_options_and_modes(qapp, monkeypatch):
-    from src.android_manager.ui import mirror_page as mp
-
-    monkeypatch.setattr(mp, "scrcpy_binary", lambda: "/usr/bin/scrcpy")
-    monkeypatch.setattr(mp, "embed_supported", lambda: True)
-    page = MirrorPage(AdbController(), get_strings("en"))
-    page.set_device("emulator-5554", "Pixel 7 · Android 14")
-
-    preview = page.command_preview("separate")
-    assert "--serial=emulator-5554" in preview
-    assert "--video-bit-rate=2M" in preview
-    assert not hasattr(page, "float_btn")
-
-    # Options are collapsed by default and toggle on click.
-    assert page.options_frame.isHidden()
-    page.options_toggle.click()
-    assert not page.options_frame.isHidden()
-    assert page.options_toggle.text() == get_strings("en")["mirror_options_hide"]
-    page.options_toggle.click()
-    assert page.options_frame.isHidden()
-    assert page.options_toggle.text() == get_strings("en")["mirror_options_show"]
-
-    # Embed supported; separate is available; nothing is running yet.
-    assert page.embed_btn.isEnabled() is True
-    assert page.separate_btn.isEnabled() is True
-    assert page.stop_btn.isEnabled() is False
-    assert page.embed_hint.isHidden()
-    page.close()
-
-
-def test_mirror_page_embed_unavailable(qapp, monkeypatch):
-    from src.android_manager.ui import mirror_page as mp
-
-    monkeypatch.setattr(mp, "scrcpy_binary", lambda: "/usr/bin/scrcpy")
-    monkeypatch.setattr(mp, "embed_supported", lambda: False)
-    page = MirrorPage(AdbController(), get_strings("en"))
-    page.set_device("emulator-5554", "Pixel 7")
-    assert page.embed_btn.isEnabled() is False
-    assert page.separate_btn.isEnabled() is True
-    assert not page.embed_hint.isHidden()
-    page.close()
-
-
-def test_mirror_page_autostart_when_shown(qapp, monkeypatch):
-    from src.android_manager.ui import mirror_page as mp
-
-    monkeypatch.setattr(mp, "scrcpy_binary", lambda: "/usr/bin/scrcpy")
-    monkeypatch.setattr(mp, "embed_supported", lambda: True)
-    page = MirrorPage(AdbController(), get_strings("en"))
-    called = []
-    page.start_embedded = lambda: called.append(True)
-    page.set_device("dev1", "Test device")
-    page.show()
-    qapp.processEvents()
-    assert called == [True]
-    page.close()

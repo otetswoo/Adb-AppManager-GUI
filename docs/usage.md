@@ -50,13 +50,14 @@ The **Files** page browses device storage over ADB.
 
 ## Screen mirroring
 
-The **Device screen** page configures and launches [scrcpy](https://github.com/Genymobile/scrcpy).
+The **Device screen** panel on the device page configures and launches [scrcpy](https://github.com/Genymobile/scrcpy) in a separate window.
 
-- Opening the page starts mirroring inside the main window immediately: the scrcpy window is embedded in the lower part of the page. Embedding requires the X11 platform plugin and `xdotool` or `wmctrl`. On GNOME Wayland the application selects `QT_QPA_PLATFORM=xcb` through XWayland automatically (even if `QT_QPA_PLATFORM=wayland` is set globally); set `ADB_APP_NATIVE_WAYLAND=1` to keep native Wayland (embedding will then be unavailable and only the separate window works).
-- The **Show mirroring options** button expands the collapsed options block: **Turn phone screen off**, **Keep the device awake** (saves and restores `screen_off_timeout`, `stay_on_while_plugged_in` and Doze state around the session), **Play device audio**, **Show touches**, video bitrate (1M/2M/4M/8M, default 2M) and max size (480/720/1080/native, default 720). Changes apply to the next start.
-- **Show in window** starts embedded mirroring manually (for example after stopping it), **Separate window** runs scrcpy as an ordinary window, **Stop mirroring** ends the session and restores the saved power settings.
+- **Show** starts scrcpy in a separate window; while mirroring is running the button changes to **Stop**.
+- The **⚙** button expands or collapses the mirroring options (collapsed by default): **Turn phone screen off**, **Keep the device awake** (saves and restores `screen_off_timeout`, `stay_on_while_plugged_in` and Doze state around the session), **Play device audio**, **Show touches**, video bitrate (1M/2M/4M/8M, default 2M) and max size (480/720/1080/native, default 720).
+- Options are disabled while mirroring is running; changes apply to the next start. Stopping the session or closing the scrcpy window restores the saved power settings.
+- Leaving the device page stops the mirroring session; switching to Applications or Files keeps the separate scrcpy window running.
 
-If scrcpy is not installed the start buttons are disabled and a warning is shown.
+If scrcpy is not installed the **Show** button is disabled and a warning is shown. Packages and `instal.sh` install scrcpy automatically.
 
 ## Language, theme, settings
 

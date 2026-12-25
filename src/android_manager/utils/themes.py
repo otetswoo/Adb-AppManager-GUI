@@ -168,7 +168,7 @@ def build_stylesheet(theme: dict) -> str:
         border: 1px dashed {theme['border']};
         border-radius: 12px;
     }}
-    QFrame#mirrorHost {{
+    QFrame#mirrorPanel {{
         background-color: {theme['surface']};
         border: 1px solid {theme['border']};
         border-radius: 12px;
@@ -305,6 +305,21 @@ def build_stylesheet(theme: dict) -> str:
     }}
     QPushButton#optionsToggle:hover {{
         background-color: {theme['surface2']};
+    }}
+    QPushButton#gearButton {{
+        background-color: transparent;
+        border-color: transparent;
+        color: {theme['text']};
+        padding: 2px;
+        font-size: 15pt;
+    }}
+    QPushButton#gearButton:hover {{
+        background-color: {theme['surface2']};
+        border-color: {theme['border']};
+    }}
+    QPushButton#gearButton:checked {{
+        background-color: {theme['surface3']};
+        border-color: {theme['border']};
     }}
 
     QLineEdit {{

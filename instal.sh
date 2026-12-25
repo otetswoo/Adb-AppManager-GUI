@@ -39,9 +39,10 @@ ${RELEASES_URL}
                  не изменяя систему
   -h, --help     показать эту справку
 
-Скрипт определяет дистрибутив (DEB или RPM), скачивает подходящий пакет
-и устанавливает его через системный менеджер пакетов. После установки
-очищаются устаревшие и обновляются кеши иконок GNOME/GTK, XFCE4 и KDE/Plasma.
+Скрипт определяет дистрибутив (DEB или RPM), скачивает подходящий пакет,
+при необходимости автоматически устанавливает scrcpy и ставит пакет через
+системный менеджер пакетов. После установки очищаются устаревшие и
+обновляются кеши иконок GNOME/GTK, XFCE4 и KDE/Plasma.
 
 Пример установки одной командой:
   curl -fsSL https://raw.githubusercontent.com/${REPO}/main/instal.sh | bash
@@ -342,6 +343,11 @@ if [ -n "$INSTALLED_VERSION" ]; then
 else
     say "Установленная версия: не найдена"
 fi
+if command -v scrcpy >/dev/null 2>&1; then
+    say "scrcpy: установлен"
+else
+    say "scrcpy: не найден (будет установлен автоматически при установке)"
+fi
 
 NEED_INSTALL=1
 INSTALLED_IS_NEWER=0
@@ -377,6 +383,35 @@ run_root() {
     else
         sudo "$@"
     fi
+}
+
+ensure_scrcpy() {
+    if command -v scrcpy >/dev/null 2>&1; then
+        return 0
+    fi
+    say "Установка scrcpy (трансляция экрана)..."
+    local rc=0
+    case "$PKG_MANAGER" in
+        apt-get)
+            run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y scrcpy || rc=$?
+            ;;
+        dnf)
+            run_root dnf install -y scrcpy || rc=$?
+            ;;
+        yum)
+            run_root yum install -y scrcpy || rc=$?
+            ;;
+        zypper)
+            run_root zypper --non-interactive install scrcpy || rc=$?
+            ;;
+        *)
+            rc=1
+            ;;
+    esac
+    if [ "$rc" -ne 0 ] || ! command -v scrcpy >/dev/null 2>&1; then
+        die "Не удалось установить scrcpy. Установите пакет scrcpy вручную и повторите запуск: ${RELEASES_URL}"
+    fi
+    say "scrcpy установлен."
 }
 
 install_package() {
@@ -433,6 +468,8 @@ install_package_forced() {
             ;;
     esac
 }
+
+ensure_scrcpy
 
 if [ "$NEED_INSTALL" -eq 1 ]; then
     say "Установка пакета (может потребоваться пароль администратора)..."

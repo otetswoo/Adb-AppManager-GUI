@@ -4,6 +4,19 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Inline **Device screen** panel on the device page with **Show**/**Stop** buttons and a gear button that expands mirroring options.
+- `scrcpy` is now a hard package dependency (DEB/RPM) and `instal.sh` installs it automatically when missing.
+- Tests for the inline mirroring panel (options toggle, command preview, start/stop, device switching).
+
+### Changed
+- Screen mirroring now always opens in a separate scrcpy window; the app no longer forces the X11 Qt platform plugin and no longer needs `xdotool`/`wmctrl`.
+
+### Removed
+- In-window scrcpy embedding (`MirrorPage`, `x11_embed.py` and X11 window lookup), which was unreliable on GNOME Wayland.
+
 ## [0.5.0] — 2026-12-25
 
 ### Added

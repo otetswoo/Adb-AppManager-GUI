@@ -1,0 +1,305 @@
+"""Device screen panel: start scrcpy in a separate window and edit options."""
+
+from typing import Optional
+
+from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtWidgets import (
+    QCheckBox,
+    QFrame,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..core.adb_controller import AdbController
+from ..core.scrcpy_controller import (
+    MirrorOptions,
+    ScrcpySession,
+    build_scrcpy_command,
+    scrcpy_binary,
+)
+from ..utils.constants import DEFAULT_SCRCPY_BITRATE, DEFAULT_SCRCPY_MAX_SIZE
+from .adwaita import AdwaitaComboBox
+
+
+class MirrorPanel(QFrame):
+    """Inline panel on the device page for launching screen mirroring.
+
+    Mirrored video is shown in a separate scrcpy window; the gear button
+    expands the mirroring options (collapsed by default).
+    """
+
+    status = pyqtSignal(str)
+
+    def __init__(self, adb: AdbController, strings: dict, parent=None):
+        super().__init__(parent)
+        self.adb = adb
+        self.strings = strings
+        self.device = ""
+        self._device_info = ""
+        self._session: Optional[ScrcpySession] = None
+        self._active = False
+        self._stop_requested = False
+        self.setObjectName("mirrorPanel")
+        self._build_ui()
+        self._update_buttons()
+
+    # -- UI ---------------------------------------------------------------
+    def _build_ui(self) -> None:
+        s = self.strings
+        root = QVBoxLayout(self)
+        root.setContentsMargins(20, 16, 20, 16)
+        root.setSpacing(10)
+
+        header = QHBoxLayout()
+        header.setSpacing(10)
+        text_box = QVBoxLayout()
+        text_box.setSpacing(3)
+        self.title_label = QLabel(s["hub_mirror_title"])
+        self.title_label.setObjectName("cardTitle")
+        self.desc_label = QLabel(s["hub_mirror_desc"])
+        self.desc_label.setObjectName("cardDesc")
+        self.desc_label.setWordWrap(True)
+        text_box.addWidget(self.title_label)
+        text_box.addWidget(self.desc_label)
+        header.addLayout(text_box, 1)
+
+        self.show_btn = QPushButton(s["mirror_btn_show"])
+        self.show_btn.setObjectName("primaryButton")
+        self.show_btn.clicked.connect(self.start_mirroring)
+        header.addWidget(self.show_btn, 0, Qt.AlignVCenter)
+
+        self.stop_btn = QPushButton(s["mirror_btn_stop"])
+        self.stop_btn.setObjectName("dangerButton")
+        self.stop_btn.clicked.connect(self._on_stop_clicked)
+        header.addWidget(self.stop_btn, 0, Qt.AlignVCenter)
+
+        self.options_toggle = QPushButton("⚙")
+        self.options_toggle.setObjectName("gearButton")
+        self.options_toggle.setCheckable(True)
+        self.options_toggle.setChecked(False)
+        self.options_toggle.setFixedSize(36, 36)
+        self.options_toggle.clicked.connect(self._toggle_options)
+        header.addWidget(self.options_toggle, 0, Qt.AlignVCenter)
+
+        root.addLayout(header)
+
+        self.status_label = QLabel("")
+        self.status_label.setObjectName("hintLabel")
+        self.status_label.setWordWrap(True)
+        root.addWidget(self.status_label)
+
+        self.hint_label = QLabel(s["mirror_no_scrcpy"])
+        self.hint_label.setObjectName("hintLabel")
+        self.hint_label.setWordWrap(True)
+        root.addWidget(self.hint_label)
+
+        # Collapsible mirroring options (hidden by default).
+        self.options_frame = QWidget()
+        options_layout = QVBoxLayout(self.options_frame)
+        options_layout.setContentsMargins(0, 4, 0, 0)
+        options_layout.setSpacing(8)
+        self.options_caption = QLabel(s["mirror_options_title"].upper())
+        self.options_caption.setObjectName("sectionTitle")
+        options_layout.addWidget(self.options_caption)
+
+        grid = QGridLayout()
+        grid.setHorizontalSpacing(14)
+        grid.setVerticalSpacing(8)
+        self.screen_off_check = QCheckBox(s["mirror_opt_screen_off"])
+        self.stay_awake_check = QCheckBox(s["mirror_opt_stay_awake"])
+        self.stay_awake_check.setChecked(True)
+        self.audio_check = QCheckBox(s["mirror_opt_audio"])
+        self.touches_check = QCheckBox(s["mirror_opt_touches"])
+        self.touches_check.setChecked(True)
+        grid.addWidget(self.screen_off_check, 0, 0)
+        grid.addWidget(self.stay_awake_check, 0, 1)
+        grid.addWidget(self.audio_check, 1, 0)
+        grid.addWidget(self.touches_check, 1, 1)
+
+        self.bitrate_label = QLabel(s["mirror_bitrate"])
+        grid.addWidget(self.bitrate_label, 2, 0)
+        self.bitrate_combo = AdwaitaComboBox()
+        for value in ("1M", "2M", "4M", "8M"):
+            self.bitrate_combo.addItem(value, value)
+        self.bitrate_combo.setCurrentIndex(
+            self.bitrate_combo.findData(DEFAULT_SCRCPY_BITRATE)
+        )
+        grid.addWidget(self.bitrate_combo, 2, 1)
+
+        self.size_label = QLabel(s["mirror_max_size"])
+        grid.addWidget(self.size_label, 3, 0)
+        self.size_combo = AdwaitaComboBox()
+        for value in (480, 720, 1080, 0):
+            label = str(value) if value else s["mirror_native_size"]
+            self.size_combo.addItem(label, value)
+        self.size_combo.setCurrentIndex(self.size_combo.findData(DEFAULT_SCRCPY_MAX_SIZE))
+        grid.addWidget(self.size_combo, 3, 1)
+        options_layout.addLayout(grid)
+        self.options_frame.setVisible(False)
+        root.addWidget(self.options_frame)
+
+    # -- device / localization --------------------------------------------
+    def set_device(self, serial: str, info: str) -> None:
+        if self._session is not None or self._active:
+            self.on_leave()
+        self.device = serial
+        self._device_info = info or serial
+        self._set_status("")
+        self._update_buttons()
+
+    def update_language(self, strings: dict) -> None:
+        self.strings = strings
+        self.title_label.setText(strings["hub_mirror_title"])
+        self.desc_label.setText(strings["hub_mirror_desc"])
+        self.options_caption.setText(strings["mirror_options_title"].upper())
+        self.options_toggle.setToolTip(strings["mirror_settings_tooltip"])
+        self.screen_off_check.setText(strings["mirror_opt_screen_off"])
+        self.stay_awake_check.setText(strings["mirror_opt_stay_awake"])
+        self.audio_check.setText(strings["mirror_opt_audio"])
+        self.touches_check.setText(strings["mirror_opt_touches"])
+        self.bitrate_label.setText(strings["mirror_bitrate"])
+        self.size_label.setText(strings["mirror_max_size"])
+        native_index = self.size_combo.findData(0)
+        if native_index >= 0:
+            self.size_combo.setItemText(native_index, strings["mirror_native_size"])
+        self.show_btn.setText(strings["mirror_btn_show"])
+        self.stop_btn.setText(strings["mirror_btn_stop"])
+        self.hint_label.setText(strings["mirror_no_scrcpy"])
+        if self._active:
+            self.status_label.setText(strings["mirror_running_separate"])
+        self._update_buttons()
+
+    # -- state ------------------------------------------------------------
+    def _set_status(self, text: str) -> None:
+        self.status_label.setText(text)
+        if text:
+            self.status.emit(text)
+
+    def _set_options_enabled(self, enabled: bool) -> None:
+        for widget in (
+            self.screen_off_check,
+            self.stay_awake_check,
+            self.audio_check,
+            self.touches_check,
+            self.bitrate_combo,
+            self.size_combo,
+        ):
+            widget.setEnabled(enabled)
+
+    def _update_buttons(self) -> None:
+        has_scrcpy = scrcpy_binary() is not None
+        has_dev = bool(self.device)
+        idle = not self._active and self._session is None
+        self.show_btn.setVisible(idle)
+        self.stop_btn.setVisible(not idle)
+        self.show_btn.setEnabled(idle and has_dev and has_scrcpy)
+        self.stop_btn.setEnabled(not idle)
+        self.hint_label.setVisible(not has_scrcpy)
+        self._set_options_enabled(idle)
+        self.options_toggle.setToolTip(self.strings["mirror_settings_tooltip"])
+
+    def _toggle_options(self) -> None:
+        self.options_frame.setVisible(self.options_toggle.isChecked())
+
+    def _window_title(self) -> str:
+        return f"{self.strings['app_title']} - {self.device}"
+
+    def _collect_options(self) -> MirrorOptions:
+        return MirrorOptions(
+            serial=self.device,
+            turn_screen_off=self.screen_off_check.isChecked(),
+            stay_awake=self.stay_awake_check.isChecked(),
+            audio_playback=self.audio_check.isChecked(),
+            show_touches=self.touches_check.isChecked(),
+            video_bitrate=self.bitrate_combo.currentData(),
+            max_size=self.size_combo.currentData(),
+            window_title=self._window_title(),
+        )
+
+    def command_preview(self) -> str:
+        """Return the scrcpy command that would be started (for diagnostics)."""
+        options = self._collect_options()
+        return " ".join(build_scrcpy_command(options, scrcpy_binary() or "scrcpy"))
+
+    # -- starting / stopping ----------------------------------------------
+    def start_mirroring(self) -> None:
+        if self._active or self._session is not None:
+            return
+        if not self.device:
+            self._set_status(self.strings["mirror_no_device"])
+            return
+        if scrcpy_binary() is None:
+            self._set_status(self.strings["mirror_no_scrcpy"])
+            return
+        self._start_session()
+
+    def _start_session(self) -> None:
+        self._stop_session()
+        options = self._collect_options()
+        session = ScrcpySession(options, parent=self)
+        session.started_session.connect(self._on_started)
+        session.failed.connect(self._on_failed)
+        session.finished_session.connect(self._on_finished)
+        session.finished.connect(session.deleteLater)
+        self._session = session
+        self._active = True
+        self._stop_requested = False
+        self._update_buttons()
+        self._set_status(self.strings["mirror_starting"])
+        session.start()
+
+    def _on_started(self) -> None:
+        if self.sender() is not self._session:
+            return
+        self._set_status(self.strings["mirror_running_separate"])
+
+    def _on_stop_clicked(self) -> None:
+        self._stop_session(announce=True)
+
+    def _stop_session(self, announce: bool = False) -> None:
+        session = self._session
+        self._session = None
+        was_active = self._active
+        self._active = False
+        self._stop_requested = True
+        if session is not None:
+            if session.isRunning():
+                session.stop()
+                session.wait(1500)
+            if not session.isRunning():
+                session.deleteLater()
+        self._update_buttons()
+        if announce and was_active:
+            self._set_status(self.strings["mirror_stopped"])
+
+    def _on_finished(self, code: int) -> None:
+        if self.sender() is not self._session:
+            return
+        self._session = None
+        self._active = False
+        self._update_buttons()
+        if self._stop_requested:
+            self._set_status(self.strings["mirror_stopped"])
+        else:
+            self._set_status(self.strings["mirror_finished"].format(code))
+
+    def _on_failed(self, message: str) -> None:
+        if self.sender() is not self._session:
+            return
+        self._session = None
+        self._active = False
+        self._update_buttons()
+        if message == "scrcpy not found":
+            self._set_status(self.strings["mirror_no_scrcpy"])
+        else:
+            self._set_status(self.strings["mirror_failed"].format(message))
+
+    def on_leave(self) -> None:
+        self._stop_session()
+
+    def shutdown(self) -> None:
+        self.on_leave()

@@ -4,7 +4,7 @@
 
 - Linux desktop (X11 or Wayland).
 - Python 3.10+.
-- Runtime dependencies: PyQt5 ≥ 5.15, `adb`; `scrcpy` is optional (screen mirroring only).
+- Runtime dependencies: PyQt5 ≥ 5.15, `adb`, `scrcpy` (screen mirroring; installed as a package dependency).
 - No other Python packages are needed at runtime.
 
 ## Development environment
@@ -45,8 +45,9 @@ UI tests run headless with the Qt `offscreen` platform plugin and use demo data,
 - file preview helpers (`detect_preview_kind`, text truncation), preview dialog and FilesPage preview flow;
 - APK label extraction (AXML manifest, `resources.arsc` resolution, friendly-name fallback, cache keys);
 - package table columns/icons/search, hidden checked packages and the batch package list dialog;
-- Adwaita dropdown painting, X11 platform preference logic and window lookup helper;
-- offscreen UI smoke tests: device cards, hub navigation, multi-selection, filters, language switch, details panel, files page navigation, mirroring page options toggle and auto-start.
+- Adwaita dropdown painting;
+- inline Device screen panel: options toggle, scrcpy command preview, start/stop with a fake session and device switching;
+- offscreen UI smoke tests: device cards, hub navigation, multi-selection, filters, language switch, details panel and files page navigation.
 
 ## Building packages
 

@@ -1,4 +1,4 @@
-"""Device hub page: choose between screen mirroring, apps and files."""
+"""Device hub page: mirroring panel and navigation to apps and files."""
 
 from typing import Dict
 
@@ -12,9 +12,12 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
+from ..core.adb_controller import AdbController
+from .mirror_panel import MirrorPanel
+
 
 class ModeCard(QFrame):
-    """Clickable card representing a device action."""
+    """Clickable card representing a device section."""
 
     clicked = pyqtSignal(str)
 
@@ -24,7 +27,7 @@ class ModeCard(QFrame):
         self.setObjectName("modeCard")
         self.setAttribute(Qt.WA_Hover, True)
         self.setCursor(Qt.PointingHandCursor)
-        self.setMinimumHeight(170)
+        self.setMinimumHeight(150)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 18)
@@ -50,15 +53,17 @@ class ModeCard(QFrame):
 
 
 class DevicePage(QWidget):
-    """Page shown after choosing a device: three action cards."""
+    """Page shown after choosing a device: mirroring panel and two sections."""
 
     back_requested = pyqtSignal()
     mode_selected = pyqtSignal(str)
+    status = pyqtSignal(str)
 
-    MODES = ("mirror", "apps", "files")
+    MODES = ("apps", "files")
 
-    def __init__(self, strings: dict, parent=None):
+    def __init__(self, adb: AdbController, strings: dict, parent=None):
         super().__init__(parent)
+        self.adb = adb
         self.strings = strings
         self.serial = ""
         self._device_info = ""
@@ -91,11 +96,14 @@ class DevicePage(QWidget):
         root.addWidget(self.subtitle_label)
         root.addWidget(self.hint_label)
 
+        self.mirror_panel = MirrorPanel(self.adb, self.strings, self)
+        self.mirror_panel.status.connect(self.status.emit)
+        root.addWidget(self.mirror_panel)
+
         cards_row = QHBoxLayout()
         cards_row.setSpacing(12)
         self.cards: Dict[str, ModeCard] = {}
         for mode, title_key, desc_key in (
-            ("mirror", "hub_mirror_title", "hub_mirror_desc"),
             ("apps", "hub_apps_title", "hub_apps_desc"),
             ("files", "hub_files_title", "hub_files_desc"),
         ):
@@ -111,23 +119,29 @@ class DevicePage(QWidget):
         self._device_info = info
         self.title_label.setText(info or self.strings["device_card_unknown"])
         self.subtitle_label.setText(serial)
+        self.mirror_panel.set_device(serial, info or serial)
 
     def update_language(self, strings: dict) -> None:
         self.strings = strings
         self.back_btn.setText(strings["btn_back_devices"])
         self.hint_label.setText(strings["hub_subtitle"])
-        self.cards["mirror"].update_texts(
-            strings["hub_mirror_title"], strings["hub_mirror_desc"]
-        )
         self.cards["apps"].update_texts(
             strings["hub_apps_title"], strings["hub_apps_desc"]
         )
         self.cards["files"].update_texts(
             strings["hub_files_title"], strings["hub_files_desc"]
         )
+        self.mirror_panel.update_language(strings)
         if self.serial:
             self.title_label.setText(
                 self._device_info or strings["device_card_unknown"]
             )
         else:
             self.title_label.setText(strings["device_card_unknown"])
+
+    def on_leave(self) -> None:
+        """Stop mirroring when leaving this device (devices list, exit)."""
+        self.mirror_panel.on_leave()
+
+    def shutdown(self) -> None:
+        self.mirror_panel.shutdown()

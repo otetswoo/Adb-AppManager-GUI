@@ -164,33 +164,3 @@ def test_adwaita_combobox_basic(qapp):
     combo.close()
 
 
-def test_prefer_x11_for_embedding(monkeypatch):
-    from src.android_manager import main as app_main
-
-    monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
-    monkeypatch.delenv("ADB_APP_NATIVE_WAYLAND", raising=False)
-    monkeypatch.setenv("WAYLAND_DISPLAY", "wayland-0")
-    monkeypatch.setenv("DISPLAY", ":0")
-    app_main._prefer_x11_for_embedding()
-    import os
-    assert os.environ.get("QT_QPA_PLATFORM") == "xcb"
-
-    monkeypatch.setenv("QT_QPA_PLATFORM", "wayland")
-    app_main._prefer_x11_for_embedding()
-    assert os.environ.get("QT_QPA_PLATFORM") == "xcb"
-
-    monkeypatch.setenv("QT_QPA_PLATFORM", "wayland")
-    monkeypatch.setenv("ADB_APP_NATIVE_WAYLAND", "1")
-    app_main._prefer_x11_for_embedding()
-    assert os.environ.get("QT_QPA_PLATFORM") == "wayland"
-
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    monkeypatch.delenv("ADB_APP_NATIVE_WAYLAND", raising=False)
-    app_main._prefer_x11_for_embedding()
-    assert os.environ.get("QT_QPA_PLATFORM") == "offscreen"
-
-
-def test_find_scrcpy_window_missing_title():
-    from src.android_manager.core.scrcpy_controller import find_scrcpy_window
-
-    assert find_scrcpy_window("definitely-no-such-scrcpy-window-xyz", 0) == 0

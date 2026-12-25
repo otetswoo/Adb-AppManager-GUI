@@ -64,8 +64,7 @@ Version: ${VERSION}
 Section: admin
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.10), python3-pip, python3-pyqt5, adb
-Suggests: scrcpy
+Depends: python3 (>= 3.10), python3-pip, python3-pyqt5, adb, scrcpy
 Maintainer: ${MAINTAINER}
 Description: ${DESCRIPTION}
  Adb AppManager GUI provides a graphical interface to manage

@@ -43,7 +43,6 @@ from .apps_page import AppsPage
 from .device_page import DevicePage
 from .devices_page import DevicesPage
 from .files_page import FilesPage
-from .mirror_page import MirrorPage
 
 
 class MainWindow(QMainWindow):
@@ -53,7 +52,6 @@ class MainWindow(QMainWindow):
     PAGE_DEVICE = 1
     PAGE_APPS = 2
     PAGE_FILES = 3
-    PAGE_MIRROR = 4
 
     def __init__(self, settings: Optional[AppSettings] = None, parent=None):
         super().__init__(parent)
@@ -117,16 +115,14 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget()
         self.devices_page = DevicesPage(self.adb, self.strings)
-        self.device_page = DevicePage(self.strings)
+        self.device_page = DevicePage(self.adb, self.strings)
         self.apps_page = AppsPage(self.adb, self.uad_loader, self.strings)
         self.files_page = FilesPage(self.adb, self.strings)
-        self.mirror_page = MirrorPage(self.adb, self.strings)
 
         self.stack.addWidget(self.devices_page)   # PAGE_DEVICES = 0
         self.stack.addWidget(self.device_page)    # PAGE_DEVICE = 1
         self.stack.addWidget(self.apps_page)      # PAGE_APPS = 2
         self.stack.addWidget(self.files_page)     # PAGE_FILES = 3
-        self.stack.addWidget(self.mirror_page)    # PAGE_MIRROR = 4
         content = QWidget()
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(16, 0, 16, 0)
@@ -139,12 +135,11 @@ class MainWindow(QMainWindow):
         self.devices_page.busy.connect(self._set_busy)
         self.device_page.back_requested.connect(self._show_devices)
         self.device_page.mode_selected.connect(self._open_mode)
+        self.device_page.status.connect(self._set_status)
         for page in (self.apps_page, self.files_page):
             page.back_requested.connect(self._show_hub)
             page.status.connect(self._set_status)
             page.busy.connect(self._set_busy)
-        self.mirror_page.back_requested.connect(self._show_hub)
-        self.mirror_page.status.connect(self._set_status)
 
         self.status_label = QLabel("")
         self.statusBar().addWidget(self.status_label, 1)
@@ -195,7 +190,6 @@ class MainWindow(QMainWindow):
         self.apps_page.set_language(self.current_lang)
         self.apps_page.update_language(s)
         self.files_page.update_language(s)
-        self.mirror_page.update_language(s)
 
     def _change_language(self, index: int) -> None:
         if index < 0:
@@ -247,23 +241,17 @@ class MainWindow(QMainWindow):
             self.files_page.set_device(serial, info)
             self.stack.setCurrentIndex(self.PAGE_FILES)
             self.files_page.refresh()
-        elif mode == "mirror":
-            self.mirror_page.set_device(serial, info)
-            self.stack.setCurrentIndex(self.PAGE_MIRROR)
 
     def _show_hub(self) -> None:
-        if self.stack.currentIndex() == self.PAGE_MIRROR:
-            self.mirror_page.on_leave()
         self.stack.setCurrentIndex(self.PAGE_DEVICE)
 
     def _show_devices(self) -> None:
-        if self.stack.currentIndex() == self.PAGE_MIRROR:
-            self.mirror_page.on_leave()
+        self.device_page.on_leave()
         self.stack.setCurrentIndex(self.PAGE_DEVICES)
 
     # -- lifecycle --------------------------------------------------------
     def closeEvent(self, event) -> None:
-        self.mirror_page.shutdown()
+        self.device_page.shutdown()
         self.apps_page.shutdown()
         self.files_page.shutdown()
         self.adb.cleanup()

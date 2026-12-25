@@ -5,8 +5,6 @@ The behaviour follows the author's existing helper scripts
 saved and overridden, and they are restored when scrcpy exits.
 """
 
-import os
-import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -72,85 +70,6 @@ def build_scrcpy_command(
     if options.window_title:
         command.append(f"--window-title={options.window_title}")
     return command
-
-
-def embed_supported() -> bool:
-    """Return True when an external scrcpy window can be embedded.
-
-    Qt's ``QWindow.fromWinId`` / ``createWindowContainer`` only works with the
-    X11 platform plugin, and a window id lookup needs ``xdotool`` or ``wmctrl``.
-    """
-    try:
-        from PyQt5.QtGui import QGuiApplication
-
-        platform = QGuiApplication.platformName().lower()
-    except Exception:
-        platform = ""
-    if platform not in ("xcb", "x11"):
-        return False
-    return bool(shutil.which("xdotool") or shutil.which("wmctrl"))
-
-
-def find_scrcpy_window(title: str, pid: int = 0) -> int:
-    """Find the X11 window id of a scrcpy process (0 if not found).
-
-    Prefers ``xdotool search --pid <pid>`` (robust against title encoding),
-    then falls back to a title lookup with ``xdotool`` and ``wmctrl``.
-    """
-    xdotool = shutil.which("xdotool")
-    if xdotool:
-        candidates: List[int] = []
-
-        def _search(args: List[str]) -> List[int]:
-            try:
-                result = subprocess.run(
-                    [xdotool, *args], capture_output=True, text=True, timeout=5
-                )
-                return [
-                    int(token) for token in result.stdout.split()
-                    if token.strip().isdigit()
-                ]
-            except Exception:
-                return []
-
-        if pid:
-            candidates = _search(["search", "--onlyvisible", "--pid", str(pid)])
-            if not candidates:
-                candidates = _search(["search", "--pid", str(pid)])
-        if not candidates and title:
-            pattern = re.escape(title)
-            candidates = _search(["search", "--onlyvisible", "--name", pattern])
-            if not candidates:
-                candidates = _search(["search", "--name", pattern])
-        if candidates:
-            if title:
-                for wid in reversed(candidates):
-                    try:
-                        name = subprocess.run(
-                            [xdotool, "getwindowname", str(wid)],
-                            capture_output=True, text=True, timeout=3,
-                        ).stdout.strip()
-                    except Exception:
-                        name = ""
-                    if name == title or title in name:
-                        return wid
-            return candidates[-1]
-    wmctrl = shutil.which("wmctrl")
-    if wmctrl and title:
-        try:
-            result = subprocess.run(
-                [wmctrl, "-l"], capture_output=True, text=True, timeout=5,
-            )
-            for line in result.stdout.splitlines():
-                parts = line.split(None, 3)
-                if len(parts) == 4 and title in parts[3]:
-                    try:
-                        return int(parts[0], 16)
-                    except ValueError:
-                        continue
-        except Exception:
-            pass
-    return 0
 
 
 class DevicePowerGuard:
@@ -241,18 +160,12 @@ class ScrcpySession(QThread):
         try:
             command = build_scrcpy_command(self.options, scrcpy)
             self.log.emit(" ".join(command))
-            env = os.environ.copy()
-            if env.get("DISPLAY"):
-                # Keep the scrcpy window an X11 window (XWayland on GNOME)
-                # so it can be located with xdotool/wmctrl and embedded.
-                env.setdefault("SDL_VIDEODRIVER", "x11")
             self._process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
                 bufsize=1,
-                env=env,
             )
             self.pid = self._process.pid
             self.started_session.emit()

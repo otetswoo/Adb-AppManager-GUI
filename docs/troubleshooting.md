@@ -13,7 +13,7 @@ Install Android platform tools: `sudo apt-get install android-tools` on ALT Linu
 
 ## Screen mirroring does not start
 
-- The **Start mirroring** button is disabled and a warning is shown when `scrcpy` is not installed. Install the `scrcpy` package.
+- The **Show** button is disabled and a warning is shown when `scrcpy` is not installed. Packages and `instal.sh` install `scrcpy` automatically; when running from source install the `scrcpy` package.
 - scrcpy and the application must see the same device. If the device was connected in another terminal with a different `adb` binary, it may not appear; restart the application.
 - With Wi-Fi mirroring the dialog runs `adb connect` and adds the device; if the connection fails, check that USB debugging or wireless debugging is enabled and the `host:port` address is correct.
 - If mirroring over USB ends unexpectedly, reconnect the cable; the application restores the saved stay-awake settings when the scrcpy process exits.
@@ -29,12 +29,6 @@ Install Android platform tools: `sudo apt-get install android-tools` on ALT Linu
 - The Files page runs `ls -la` through `adb shell`. If the directory is not readable for the shell user, the status bar shows the ADB error text.
 - Paths are quoted before being sent to the device; names with spaces are supported. Switching to `/sdcard` is the safest starting point on modern Android.
 - Uploads and downloads write into the current device directory and the chosen local directory; check free space if a batch fails for every item.
-
-## Screen mirroring does not start inside the main window
-
-- Embedding an external window needs the X11 platform plugin (`QT_QPA_PLATFORM=xcb`) and `xdotool` or `wmctrl`. On GNOME Wayland the application selects `xcb` automatically when XWayland is available (`DISPLAY` is set), even if `QT_QPA_PLATFORM=wayland` is set globally; set `ADB_APP_NATIVE_WAYLAND=1` to keep native Wayland (the **Show in window** button is then disabled and a hint is shown).
-- Make sure `scrcpy`, `xdotool` (or `wmctrl`) are installed and `DISPLAY` is available in the session.
-- If the scrcpy window was started but could not be found by title within a few seconds, it stays open as a separate window and the page reports that embedding failed; use **Stop mirroring** and start again, or **Separate window**.
 
 ## Preview does not play audio or video
 

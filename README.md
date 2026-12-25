@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/Linux-555?style=flat-square&logo=linux&logoColor=white" alt="Linux">
   <a href="docs/building.md"><img src="https://img.shields.io/badge/DEB%20%7C%20RPM-555?style=flat-square" alt="DEB and RPM packages"></a>
   <img src="https://img.shields.io/badge/PyQt5-555?style=flat-square" alt="PyQt5">
-  <img src="https://img.shields.io/badge/scrcpy-optional-555?style=flat-square" alt="scrcpy optional">
+  <img src="https://img.shields.io/badge/scrcpy-installed-555?style=flat-square" alt="scrcpy installed with the app">
 </p>
 
 ## Build and run
@@ -35,7 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/in
 Use `--dry-run` to download the package and see what would be installed without changing the system, or `--help` for the options:
 `curl -fsSL .../instal.sh | bash -s -- --dry-run`.
 
-Requirements: Linux, Python 3.10+, PyQt5, `adb` (package `android-tools` on ALT Linux, `adb` on Debian/Ubuntu). For screen mirroring, install `scrcpy`.
+Requirements: Linux, Python 3.10+, PyQt5, `adb` (package `android-tools` on ALT Linux, `adb` on Debian/Ubuntu) and `scrcpy` for screen mirroring. Packages and `instal.sh` install `scrcpy` automatically; when running from source, install it separately.
 
 Run from source:
 
@@ -89,17 +89,17 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 - **Save to PC** (single file to a chosen path, folders or several items into a directory), **Copy to device** (one or several files), **New folder**, **Rename**, recursive **Delete** with confirmation, progress and a per-item failure report.
 
 **🖥️ Screen mirroring**
-- Opening the page starts mirroring right inside the main window: the scrcpy window is embedded in the lower part of the page (on GNOME Wayland the application uses the X11 platform plugin through XWayland by default, even if `QT_QPA_PLATFORM=wayland` is set globally; set `ADB_APP_NATIVE_WAYLAND=1` to keep native Wayland, in which case in-window mirroring is unavailable and only the separate window remains; `xdotool` or `wmctrl` is required for in-window mirroring).
-- The mirroring options block is collapsed by default and expands with a button, leaving room for the screen: turn the phone screen off, keep the device awake, audio playback, show touches, video bitrate and max size.
-- **Separate window** runs scrcpy as an ordinary separate window; **Stop mirroring** ends the session.
-- Stay-awake mode saves and restores the device's screen timeout, `stay_on_while_plugged_in` and Doze state after the session ends.
+- The **Device screen** panel is shown directly on the device page: press **Show** to launch [scrcpy](https://github.com/Genymobile/scrcpy) in a separate window; the **⚙** button expands or collapses the mirroring options.
+- While mirroring is running **Show** changes to **Stop**; stopping the session or closing the scrcpy window ends it and restores the saved device power settings.
+- Options are collapsed by default: turn the phone screen off, keep the device awake, audio playback, show touches, video bitrate and max size. Changes apply to the next start; options are disabled while mirroring is running.
+- Mirroring works in a normal Wayland or X11 session — no `xdotool`, `wmctrl` or X11 plugin is required.
 - Keyboard and mouse control work in the scrcpy window, as in the author's standalone scripts.
 
 **🗂️ Universal Android Debloater data**
 - The details panel shows the UAD list, removal recommendation and description for known packages.
 
 **💻 Platform**
-- Linux (X11 or Wayland session), Python 3.10+, PyQt5, `adb`; `scrcpy` is optional and only needed for mirroring.
+- Linux (X11 or Wayland session), Python 3.10+, PyQt5, `adb`, `scrcpy`; packages and `instal.sh` install `scrcpy` automatically.
 - No configuration files to edit: theme and language are stored via QSettings (`~/.config/otetswoo/adb-app-manager.conf`).
 
 ## Screenshots

@@ -58,6 +58,7 @@ BuildArch:      noarch
 AutoReqProv:    no
 Requires:       python3 >= 3.10
 Requires:       android-tools
+Requires:       scrcpy
 
 %description
 Adb AppManager GUI provides a graphical interface to manage
