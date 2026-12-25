@@ -65,3 +65,5 @@ htmlcov/
 *.tar.bz2
 *.tar.xz
 *.tar.zst
+# Local author helper scripts (not part of the project)
+scrcpy/

@@ -23,9 +23,11 @@ class UADLoader:
             True if loaded successfully, False otherwise
         """
         # Try multiple possible locations for the data file
+        here = Path(__file__).resolve()
         possible_paths = [
-            Path(__file__).parent / "uad_lists.json",
-            Path(__file__).parent.parent.parent.parent / "uad_lists.json",  # Project root
+            here.parent / "uad_lists.json",                # next to the module
+            here.parents[2] / "uad_lists.json",            # package root (installed layout)
+            here.parents[3] / "uad_lists.json",            # repository root
             Path("data") / "uad_lists.json",
             Path.home() / ".local" / "share" / "android-manager" / "uad_lists.json",
         ]

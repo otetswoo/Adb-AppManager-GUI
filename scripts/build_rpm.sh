@@ -2,59 +2,46 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="1.0.0"
+VERSION="0.5.0"
 RELEASE="1"
 
-BUILD_DIR="build/rpm"
+PROJECT_DIR="$(pwd)"
+BUILD_DIR="${PROJECT_DIR}/build/rpm"
 RPM_BUILD_DIR="${BUILD_DIR}/rpmbuild"
-BUILDROOT="${RPM_BUILD_DIR}/BUILDROOT/${APP_NAME}-${VERSION}-${RELEASE}.x86_64"
-INSTALL_DIR="${BUILDROOT}/opt/${APP_NAME}"
+STAGE_DIR="${RPM_BUILD_DIR}/SOURCES/${APP_NAME}-${VERSION}"
 
 echo "Building ${APP_NAME} .rpm package..."
 
 # Clean and create directories
 rm -rf "${BUILD_DIR}"
 mkdir -p "${RPM_BUILD_DIR}"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-mkdir -p "${INSTALL_DIR}"
-mkdir -p "${BUILDROOT}/usr/bin"
-mkdir -p "${BUILDROOT}/usr/share/applications"
-mkdir -p "${BUILDROOT}/usr/share/icons/hicolor/256x256/apps"
+mkdir -p "${STAGE_DIR}"
 
-# Copy source code
-echo "Copying source files..."
-cp -r src/* "${INSTALL_DIR}/"
-cp requirements.txt "${INSTALL_DIR}/" 2>/dev/null || true
-cp README.md "${INSTALL_DIR}/" 2>/dev/null || true
-cp LICENSE "${INSTALL_DIR}/" 2>/dev/null || true
-
-# Copy data files
-if [ -f "data/uad_lists.json" ]; then
-    mkdir -p "${INSTALL_DIR}/android_manager/data"
-    cp data/uad_lists.json "${INSTALL_DIR}/android_manager/data/"
+# Stage source files for rpmbuild
+echo "Staging source files..."
+cp -r src "${STAGE_DIR}/src"
+cp requirements.txt "${STAGE_DIR}/" 2>/dev/null || true
+cp README.md "${STAGE_DIR}/" 2>/dev/null || true
+cp LICENSE "${STAGE_DIR}/" 2>/dev/null || true
+if [ -f "uad_lists.json" ]; then
+    cp uad_lists.json "${STAGE_DIR}/"
 fi
-
-# Copy icon file from icons directory
 if [ -f "src/android_manager/ui/icons/icon-256.png" ]; then
-    cp src/android_manager/ui/icons/icon-256.png "${INSTALL_DIR}/"
-    # Also install to system icon directory for desktop integration
-    cp src/android_manager/ui/icons/icon-256.png "${BUILDROOT}/usr/share/icons/hicolor/256x256/apps/adb-appmanager.png"
+    cp src/android_manager/ui/icons/icon-256.png "${STAGE_DIR}/icon-256.png"
 fi
+if [ -f "scripts/android-manager.desktop" ]; then
+    cp scripts/android-manager.desktop "${STAGE_DIR}/android-manager.desktop"
+fi
+find "${STAGE_DIR}" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+find "${STAGE_DIR}" -type f -name "*.pyc" -delete 2>/dev/null || true
 
 # Create launcher
-cat > "${INSTALL_DIR}/run.sh" << 'EOF'
+cat > "${STAGE_DIR}/run.sh" << 'EOF'
 #!/bin/bash
 cd /opt/adb-appmanager-gui
 exec python3 -m android_manager.main "$@"
 EOF
-chmod +x "${INSTALL_DIR}/run.sh"
-
-# Create system symlink
-ln -s "/opt/${APP_NAME}/run.sh" "${BUILDROOT}/usr/bin/adb-appmanager"
-
-# Copy desktop file
-if [ -f "scripts/android-manager.desktop" ]; then
-    cp scripts/android-manager.desktop "${BUILDROOT}/usr/share/applications/"
-fi
+chmod +x "${STAGE_DIR}/run.sh"
 
 # Create spec file
 cat > "${RPM_BUILD_DIR}/SPECS/${APP_NAME}.spec" << EOF
@@ -62,32 +49,49 @@ Name:           ${APP_NAME}
 Version:        ${VERSION}
 Release:        ${RELEASE}%{?dist}
 Summary:        GUI Android application manager
+Group:          Applications/System
 
 License:        MIT
 URL:            https://github.com/otetswoo/Adb-AppManager-GUI
 
 BuildArch:      noarch
-Requires:       python3 >= 3.8
-Requires:       android-tools-adb
+AutoReqProv:    no
+Requires:       python3 >= 3.10
+Requires:       android-tools
 
 %description
 Adb AppManager GUI provides a graphical interface to manage
 Android applications using ADB. Features include:
-- View all installed applications
-- Enable/disable applications
-- Uninstall applications (including system apps)
-- Install APK files
-- Batch operations
-- Dark/Light theme support
-- RU/EN interface languages
+- View, search and filter installed applications
+- Enable/disable/uninstall applications individually or in batches
+- Install and export APK files
+- Screen mirroring via scrcpy over USB or Wi-Fi
+- Automatic RU/EN locale detection, dark/light themes
+- Universal Android Debloater descriptions
 
 %install
+rm -rf %{buildroot}
 mkdir -p %{buildroot}/opt/${APP_NAME}
-cp -r %{_builddir}/src/* %{buildroot}/opt/${APP_NAME}/
+cp -a %{_sourcedir}/${APP_NAME}-${VERSION}/src/. %{buildroot}/opt/${APP_NAME}/
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/requirements.txt %{buildroot}/opt/${APP_NAME}/
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/README.md %{buildroot}/opt/${APP_NAME}/ 2>/dev/null || true
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/LICENSE %{buildroot}/opt/${APP_NAME}/ 2>/dev/null || true
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/uad_lists.json %{buildroot}/opt/${APP_NAME}/ 2>/dev/null || true
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/icon-256.png %{buildroot}/opt/${APP_NAME}/
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/run.sh %{buildroot}/opt/${APP_NAME}/run.sh
+chmod 755 %{buildroot}/opt/${APP_NAME}/run.sh
+mkdir -p %{buildroot}/usr/bin
+ln -s /opt/${APP_NAME}/run.sh %{buildroot}/usr/bin/adb-appmanager
+mkdir -p %{buildroot}/usr/share/applications
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/android-manager.desktop %{buildroot}/usr/share/applications/
+mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/icon-256.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/adb-appmanager.png
 
 %post
 if [ -f /opt/${APP_NAME}/requirements.txt ]; then
-    pip3 install -r /opt/${APP_NAME}/requirements.txt || true
+    if command -v pip3 >/dev/null 2>&1; then
+        pip3 install -r /opt/${APP_NAME}/requirements.txt || true
+    fi
 fi
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database
@@ -97,9 +101,10 @@ fi
 /opt/${APP_NAME}/
 /usr/bin/adb-appmanager
 /usr/share/applications/android-manager.desktop
+/usr/share/icons/hicolor/256x256/apps/adb-appmanager.png
 
 %changelog
-* $(date +"%a %b %d %Y") otetswoo - ${VERSION}-${RELEASE}
+* $(LC_ALL=C date +"%a %b %d %Y") otetswoo - ${VERSION}-${RELEASE}
 - Initial package release
 EOF
 

@@ -2,7 +2,7 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="1.0.0"
+VERSION="0.5.0"
 MAINTAINER="otetswoo"
 DESCRIPTION="GUI Android application manager using ADB"
 
@@ -26,11 +26,12 @@ cp -r src/* "${INSTALL_DIR}/"
 cp requirements.txt "${INSTALL_DIR}/" 2>/dev/null || true
 cp README.md "${INSTALL_DIR}/" 2>/dev/null || true
 cp LICENSE "${INSTALL_DIR}/" 2>/dev/null || true
+find "${INSTALL_DIR}" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
+find "${INSTALL_DIR}" -type f -name "*.pyc" -delete 2>/dev/null || true
 
 # Copy data files
-if [ -f "data/uad_lists.json" ]; then
-    mkdir -p "${INSTALL_DIR}/android_manager/data"
-    cp data/uad_lists.json "${INSTALL_DIR}/android_manager/data/"
+if [ -f "uad_lists.json" ]; then
+    cp uad_lists.json "${INSTALL_DIR}/uad_lists.json"
 fi
 
 # Copy icon file from icons directory
@@ -63,19 +64,19 @@ Version: ${VERSION}
 Section: admin
 Priority: optional
 Architecture: all
-Depends: python3 (>= 3.8), python3-pip, adb
+Depends: python3 (>= 3.10), python3-pip, python3-pyqt5, adb
+Suggests: scrcpy
 Maintainer: ${MAINTAINER}
 Description: ${DESCRIPTION}
  Adb AppManager GUI provides a graphical interface to manage
  Android applications using ADB. Features include:
  .
-  * View all installed applications
-  * Enable/disable applications
-  * Uninstall applications (including system apps)
-  * Install APK files
-  * Batch operations
-  * Dark/Light theme support
-  * RU/EN interface languages
+  * View, search and filter installed applications
+  * Enable/disable/uninstall applications individually or in batches
+  * Install and export APK files
+  * Screen mirroring via scrcpy over USB or Wi-Fi
+  * Automatic RU/EN locale detection, dark/light themes
+  * Universal Android Debloater descriptions
 Homepage: https://github.com/otetswoo/Adb-AppManager-GUI
 EOF
 

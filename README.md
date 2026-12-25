@@ -1,62 +1,144 @@
-# Android App Manager
+<p align="center">
+  <img src="https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/src/android_manager/ui/icons/icon-256.png" width="128" height="128" alt="Android App Manager">
+</p>
 
-GUI приложение для управления Android приложениями через ADB.
+<h1 align="center">Android App Manager</h1>
 
-🇷🇺 Форк проекта [mehran-mousavi/Adb-AppManager-GUI](https://github.com/mehran-mousavi/Adb-AppManager-GUI)
+<p align="center">
+  <b>Your Android apps, under control from your desktop.</b><br>
+  Manage installed apps over ADB on Linux: browse, search, enable, disable, uninstall and export APKs — and mirror the device screen with scrcpy.
+</p>
 
-## Возможности
+<p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
-- 📱 Просмотр всех установленных приложений
-- 🔍 Поиск и фильтрация приложений
-- ⚡ Включение/отключение приложений
-- 🗑️ Удаление приложений (включая системные)
-- 📦 Установка APK-файлов
-- 📦 Экспорт APK-файлов с подключенного устройства
-- 📋 Пакетное отключение приложений
-- 🌓 Тёмная/светлая тема
-- 🌍 Поддержка русского и английского языков
-- 📊 Интеграция с Universal Android Debloater списками
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
+  <a href="https://github.com/otetswoo/Adb-AppManager-GUI/actions/workflows/python-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/otetswoo/Adb-AppManager-GUI/python-tests.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+"></a>
+</p>
 
-### Зависимости
-- Python 3.8+
-- ADB (Android Debug Bridge)
-- PyQt5
+<p align="center">
+  <img src="https://img.shields.io/badge/Linux-555?style=flat-square&logo=linux&logoColor=white" alt="Linux">
+  <a href="docs/building.md"><img src="https://img.shields.io/badge/DEB%20%7C%20RPM-555?style=flat-square" alt="DEB and RPM packages"></a>
+  <img src="https://img.shields.io/badge/PyQt5-555?style=flat-square" alt="PyQt5">
+  <img src="https://img.shields.io/badge/scrcpy-optional-555?style=flat-square" alt="scrcpy optional">
+</p>
 
-### Запуск
+## Build and run
 
-```bash
-git clone https://github.com/otetswoo/Adb-AppManager-GUI.git && cd Adb-AppManager-GUI && pip install -r requirements.txt
+There are no prebuilt releases yet: DEB and RPM packages are built locally from source.
+
+Requirements: Linux, Python 3.10+, PyQt5, `adb` (package `android-tools` on ALT Linux, `adb` on Debian/Ubuntu). For screen mirroring, install `scrcpy`.
+
+Run from source:
+
+```sh
+git clone https://github.com/otetswoo/Adb-AppManager-GUI.git
+cd Adb-AppManager-GUI
+python3 -m pip install --user -r requirements.txt
+python3 main.py
 ```
-```bash
-python main.py
-```
 
-![Preview](preview_v2.png)
+To build the packages, run `bash scripts/build_all.sh` (needs `dpkg-deb` and `rpmbuild`); see [docs/building.md](docs/building.md). Installation, removal and first-run details are in [docs/install.md](docs/install.md).
 
-Android App Manager is a Python-based GUI application that allows users to manage their Android applications via ADB (Android Debug Bridge).
+On the device, enable **Developer options → USB debugging** and confirm the authorization prompt on the phone screen when it appears.
 
-## Features
+## What it can do
 
-- 📱 View all installed apps
-- 🔍 Search and filter apps
-- ⚡ Enable/disable apps
-- 🗑️ Remove apps (including system apps)
-- 📦 Install APK files
-- 📦 Export APK files from a connected device
-- 📋 Batch disable apps
-- 🌓 Dark/light theme
-- 🌍 Support for Russian and English
-- 📊 Integration with Universal Android Debloater lists
+**🪟 Interface**
+- Adwaita-style interface matching current GNOME: flat headerbar, 12 px cards, 8 px controls, GNOME blue accent and matching light/dark palettes.
+- Adwaita-styled controls: flat dropdowns with a chevron, rounded checkboxes with a check mark and flat toolbars.
+- Device-first navigation: the home screen lists available devices; picking one opens a hub with three actions — **Device screen**, **Applications**, **Files**.
+- Global header with theme and language selectors; each page has a back button and its own controls.
+- Restrained dark/light theme in the style of the author's other desktop projects, with the choice remembered between runs. A matching palette and custom-drawn checkboxes keep controls readable in both themes.
+- Automatic Russian/English language detection from the system locale; can be overridden in the header (`Auto / English / Русский`).
+- Context menu on a package: copy package name, toggle its checkbox.
 
+**📱 Devices**
+- Home screen shows cards for devices connected over USB or already paired via `adb connect`: brand, model, Android version, serial number and a USB or Wi-Fi badge.
+- **Refresh** rescans devices; a Wi-Fi bar on the same screen connects to a device with `adb connect` right from the application.
 
-## Requirements
+**🧩 Application list**
+- Columns: application name (read from the APK manifest (AndroidManifest.xml) and resources on the device, cached in `~/.cache/adb-app-manager/labels.json`), package name, status icon (green check — enabled, red minus — disabled) and type icon (chip — system, person — user); both icons show tooltips on hover.
+- Until a label is resolved, the name is derived from the package name; labels load in the background with progress in the status bar.
 
-- Python 3.8+
-- ADB (Android Debug Bridge)
-- PyQt5
+**🔍 Search and filters**
+- Search matches both the application name and the package name; filters by app type (user/system) and status (enabled/disabled) work on the updated columns.
 
-## Установка зависимостей
+**✅ Batch operations**
+- Checkboxes in the table for selecting several packages at once; a header checkbox and **Select all / Clear** buttons work on the currently visible rows after filtering.
+- Bulk enable, bulk disable and bulk uninstall with a confirmation preview, progress bar and a per-item failure report.
+- `Space` toggles the checkbox of the current row.
+- **Package list…** opens a dialog for pasting package names as text (one per line, comma or space separated): found packages can be marked in the table or disabled/uninstalled right away; missing ones are listed.
 
-The application will start and display a GUI to manage your Android applications.
+**📦 APK files**
+- Install an APK on the selected device (`adb install -r`).
+- Export the base APK of a selected package to a local file.
 
+**📁 Files**
+- Browse device storage over ADB: path bar with **Up**, quick roots (`/sdcard`, `/storage/emulated/0`, `/sdcard/Download`, `/sdcard/DCIM`, `/sdcard/Pictures`, `/`), current path and refresh; double-click folders to open them.
+- Table of names, types, sizes and modification dates with multi-selection.
+- **Preview** (or double-click a file): images, text, audio and video open in a preview dialog; audio and video use the built-in player, and the file can always be opened in an external application.
+- **Save to PC** (single file to a chosen path, folders or several items into a directory), **Copy to device** (one or several files), **New folder**, **Rename**, recursive **Delete** with confirmation, progress and a per-item failure report.
 
+**🖥️ Screen mirroring**
+- Opening the page starts mirroring right inside the main window: the scrcpy window is embedded in the lower part of the page (on GNOME Wayland the application uses the X11 platform plugin through XWayland by default, even if `QT_QPA_PLATFORM=wayland` is set globally; set `ADB_APP_NATIVE_WAYLAND=1` to keep native Wayland, in which case in-window mirroring is unavailable and only the separate window remains; `xdotool` or `wmctrl` is required for in-window mirroring).
+- The mirroring options block is collapsed by default and expands with a button, leaving room for the screen: turn the phone screen off, keep the device awake, audio playback, show touches, video bitrate and max size.
+- **Separate window** runs scrcpy as an ordinary separate window; **Stop mirroring** ends the session.
+- Stay-awake mode saves and restores the device's screen timeout, `stay_on_while_plugged_in` and Doze state after the session ends.
+- Keyboard and mouse control work in the scrcpy window, as in the author's standalone scripts.
+
+**🗂️ Universal Android Debloater data**
+- The details panel shows the UAD list, removal recommendation and description for known packages.
+
+**💻 Platform**
+- Linux (X11 or Wayland session), Python 3.10+, PyQt5, `adb`; `scrcpy` is optional and only needed for mirroring.
+- No configuration files to edit: theme and language are stored via QSettings (`~/.config/otetswoo/adb-app-manager.conf`).
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/images/devices.png" width="600" alt="Devices home screen">
+</p>
+
+<p align="center">
+  <img src="docs/images/device-menu.png" width="440" alt="Device hub: screen, apps, files">
+  <img src="docs/images/files.png" width="440" alt="Files page">
+</p>
+
+<p align="center">
+  <img src="docs/images/main-window.png" width="600" alt="Applications page, dark theme (English)">
+</p>
+
+<p align="center">
+  <img src="docs/images/mirror.png" width="600" alt="Screen mirroring page with collapsed options">
+</p>
+
+<p align="center">
+  <img src="docs/images/batch-dialog.png" width="520" alt="Package list batch input dialog">
+</p>
+
+<p align="center">
+  <img src="docs/images/preview.png" width="520" alt="File preview dialog">
+</p>
+
+## Documentation
+
+- [Install, update, remove](docs/install.md) · [Русский](docs/ru/install.md)
+- [Usage and interface](docs/usage.md) · [Русский](docs/ru/usage.md)
+- [Requirements, building, tests](docs/building.md) · [Русский](docs/ru/building.md)
+- [Troubleshooting](docs/troubleshooting.md) · [Русский](docs/ru/troubleshooting.md)
+- [Russian README](README.ru.md)
+- [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [AUTHORS.md](AUTHORS.md) · [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+
+## Contributing & thanks
+
+Bugs and ideas: [issues](https://github.com/otetswoo/Adb-AppManager-GUI/issues). Rules and testing: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Android App Manager is a fork of [Adb-AppManager-GUI](https://github.com/mehran-mousavi/Adb-AppManager-GUI) by Mehran Mousavi. The package data comes from the Universal Android Debloater project; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Author and maintainer: Vladimir Kalyuzhin ([otetswoo](https://github.com/otetswoo)).
+
+## License
+
+[MIT](LICENSE).

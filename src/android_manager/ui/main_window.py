@@ -1,638 +1,270 @@
-"""Main application window"""
+"""Main application window with page navigation.
 
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QColor, QIcon
-from PyQt5.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
-    QPushButton, QLabel, QProgressBar, QFileDialog,
-    QMessageBox, QDialog, QTextEdit, QComboBox,
-    QApplication
-)
+Flow: devices home screen -> device hub (screen / apps / files) -> work page.
+"""
+
 import os
 from typing import Optional
 
-from ..core.adb_controller import AdbController, PackageInfo
+from PyQt5.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QProgressBar,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from ..core.adb_controller import AdbController
 from ..data.uad_loader import UADLoader
-from ..utils.constants import *
-from ..utils.themes import THEMES
-from ..utils.i18n import STRINGS
-from .package_table import PackageTable
-from .device_selector import DeviceSelector
-from .filter_bar import FilterBar
+from ..utils.constants import (
+    APP_NAME,
+    LANG_AUTO,
+    LANG_EN,
+    LANG_RU,
+    THEME_DARK,
+    THEME_LIGHT,
+)
+from ..utils.i18n import get_strings
+from ..utils.locale import resolve_language
+from ..utils.settings import AppSettings
+from ..utils.themes import (
+    THEMES,
+    build_palette,
+    build_stylesheet,
+    set_active_theme,
+)
+from .adwaita import AdwaitaComboBox
+from .apps_page import AppsPage
+from .device_page import DevicePage
+from .devices_page import DevicesPage
+from .files_page import FilesPage
+from .mirror_page import MirrorPage
 
 
 class MainWindow(QMainWindow):
-    """Main window of Android App Manager"""
-    
-    def __init__(self):
-        super().__init__()
-        
-        # Initialize controllers
-        self.adb = AdbController()
+    """Android App Manager main window."""
+
+    PAGE_DEVICES = 0
+    PAGE_DEVICE = 1
+    PAGE_APPS = 2
+    PAGE_FILES = 3
+    PAGE_MIRROR = 4
+
+    def __init__(self, settings: Optional[AppSettings] = None, parent=None):
+        super().__init__(parent)
+        self.settings = settings or AppSettings()
+        self.adb = AdbController(self)
         self.uad_loader = UADLoader()
-        
-        # Application state
-        self.current_theme = THEME_DARK
-        self.current_lang = LANG_EN
-        self.all_packages: list[PackageInfo] = []
-        self.packages_buffer: dict = {}
-        self.is_loading = False
-        
-        # Load UAD data
         self.uad_loader.load_lists()
-        
-        # Setup UI
-        self._setup_ui()
+        self.current_device = ""
+        self.current_theme = (
+            self.settings.theme if self.settings.theme in THEMES else THEME_DARK
+        )
+        self.current_lang = resolve_language(self.settings.language)
+        self.strings = get_strings(self.current_lang)
+        self._busy = False
+
+        self._build_ui()
         self._apply_theme()
         self._update_language()
-        
-        # Initial device scan
-        self.refresh_devices()
-    
-    def _setup_ui(self):
-        """Initialize all UI components"""
-        self.setWindowTitle("Android App Manager")
-        
-        # Set application icon (use PNG from icons directory)
-        import os
+        self.devices_page.refresh()
+
+    # -- UI construction --------------------------------------------------
+    def _build_ui(self) -> None:
+        self.setWindowTitle(APP_NAME)
+        self.resize(1180, 780)
+        self._apply_window_icon()
+
+        central = QWidget()
+        self.setCentralWidget(central)
+        root = QVBoxLayout(central)
+        root.setContentsMargins(0, 0, 0, 10)
+        root.setSpacing(12)
+
+        self.header_bar = QFrame()
+        self.header_bar.setObjectName("headerBar")
+        header = QHBoxLayout(self.header_bar)
+        header.setContentsMargins(16, 10, 16, 10)
+        header.setSpacing(12)
+
+        self.title_label = QLabel(APP_NAME)
+        self.title_label.setObjectName("appTitle")
+        header.addWidget(self.title_label)
+        self.subtitle_label = QLabel()
+        self.subtitle_label.setObjectName("appSubtitle")
+        header.addWidget(self.subtitle_label)
+        header.addStretch(1)
+
+        self.theme_combo = AdwaitaComboBox()
+        self.theme_combo.addItem("", THEME_DARK)
+        self.theme_combo.addItem("", THEME_LIGHT)
+        self.theme_combo.currentIndexChanged.connect(self._change_theme)
+        header.addWidget(self.theme_combo)
+
+        self.lang_combo = AdwaitaComboBox()
+        self.lang_combo.addItem("", LANG_AUTO)
+        self.lang_combo.addItem("", LANG_EN)
+        self.lang_combo.addItem("", LANG_RU)
+        self.lang_combo.currentIndexChanged.connect(self._change_language)
+        header.addWidget(self.lang_combo)
+
+        root.addWidget(self.header_bar)
+
+        self.stack = QStackedWidget()
+        self.devices_page = DevicesPage(self.adb, self.strings)
+        self.device_page = DevicePage(self.strings)
+        self.apps_page = AppsPage(self.adb, self.uad_loader, self.strings)
+        self.files_page = FilesPage(self.adb, self.strings)
+        self.mirror_page = MirrorPage(self.adb, self.strings)
+
+        self.stack.addWidget(self.devices_page)   # PAGE_DEVICES = 0
+        self.stack.addWidget(self.device_page)    # PAGE_DEVICE = 1
+        self.stack.addWidget(self.apps_page)      # PAGE_APPS = 2
+        self.stack.addWidget(self.files_page)     # PAGE_FILES = 3
+        self.stack.addWidget(self.mirror_page)    # PAGE_MIRROR = 4
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(16, 0, 16, 0)
+        content_layout.setSpacing(0)
+        content_layout.addWidget(self.stack)
+        root.addWidget(content, 1)
+
+        self.devices_page.device_opened.connect(self._open_device)
+        self.devices_page.status.connect(self._set_status)
+        self.devices_page.busy.connect(self._set_busy)
+        self.device_page.back_requested.connect(self._show_devices)
+        self.device_page.mode_selected.connect(self._open_mode)
+        for page in (self.apps_page, self.files_page):
+            page.back_requested.connect(self._show_hub)
+            page.status.connect(self._set_status)
+            page.busy.connect(self._set_busy)
+        self.mirror_page.back_requested.connect(self._show_hub)
+        self.mirror_page.status.connect(self._set_status)
+
+        self.status_label = QLabel("")
+        self.statusBar().addWidget(self.status_label, 1)
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setFixedWidth(220)
+        self.progress_bar.setVisible(False)
+        self.statusBar().addPermanentWidget(self.progress_bar)
+
+    def _apply_window_icon(self) -> None:
+        from PyQt5.QtGui import QIcon
+
         icon_path = os.path.join(os.path.dirname(__file__), "icons", "icon-256.png")
         if os.path.exists(icon_path):
             self.setWindowIcon(QIcon(icon_path))
-        
-        self.resize(1100, 750)
-        
-        # Central widget
-        central = QWidget()
-        self.setCentralWidget(central)
-        self.main_layout = QVBoxLayout(central)
-        
-        # Device selector
-        self.device_selector = DeviceSelector()
-        self.device_selector.device_changed.connect(self._on_device_changed)
-        self.device_selector.refresh_requested.connect(self.refresh_devices)
-        self.main_layout.addWidget(self.device_selector)
-        
-        # Language/Theme selectors
-        top_bar = QHBoxLayout()
-        top_bar.addStretch()
-        
-        self.lang_combo = QComboBox()
-        self.lang_combo.addItems(["EN", "RU"])
-        self.lang_combo.currentIndexChanged.connect(self._change_language)
-        top_bar.addWidget(self.lang_combo)
-        
-        self.theme_combo = QComboBox()
-        self.theme_combo.addItems(["Dark", "Light"])
-        self.theme_combo.currentIndexChanged.connect(self._change_theme)
-        top_bar.addWidget(self.theme_combo)
-        
-        self.main_layout.addLayout(top_bar)
-        
-        # Filter bar
-        self.filter_bar = FilterBar()
-        self.filter_bar.filter_changed.connect(self._apply_filters)
-        self.main_layout.addWidget(self.filter_bar)
-        
-        # Progress bar
-        self.progress_bar = QProgressBar()
-        self.progress_bar.setVisible(False)
-        self.main_layout.addWidget(self.progress_bar)
-        
-        # Package table
-        self.package_table = PackageTable()
-        self.package_table.package_selected.connect(self._show_package_info)
-        self.main_layout.addWidget(self.package_table)
-        
-        # Package info
-        self.info_label = QLabel()
-        self.info_label.setWordWrap(True)
-        self.info_label.setMinimumHeight(90)
-        self.info_label.setObjectName("infoArea")
-        self.main_layout.addWidget(self.info_label)
-        
-        # Action buttons
-        button_layout = QHBoxLayout()
-        
-        self.refresh_btn = QPushButton()
-        self.refresh_btn.clicked.connect(self.refresh_apps)
-        button_layout.addWidget(self.refresh_btn)
-        
-        self.install_btn = QPushButton()
-        self.install_btn.clicked.connect(self._install_apk)
-        button_layout.addWidget(self.install_btn)
-        
-        self.export_btn = QPushButton()
-        self.export_btn.clicked.connect(self._export_apk)
-        button_layout.addWidget(self.export_btn)
-        
-        self.batch_btn = QPushButton()
-        self.batch_btn.clicked.connect(self._batch_disable)
-        button_layout.addWidget(self.batch_btn)
-        
-        self.enable_btn = QPushButton()
-        self.enable_btn.clicked.connect(lambda: self._change_state("enable"))
-        button_layout.addWidget(self.enable_btn)
-        
-        self.disable_btn = QPushButton()
-        self.disable_btn.clicked.connect(lambda: self._change_state("disable"))
-        button_layout.addWidget(self.disable_btn)
-        
-        self.uninstall_btn = QPushButton()
-        self.uninstall_btn.setObjectName("dangerBtn")
-        self.uninstall_btn.clicked.connect(self._uninstall)
-        button_layout.addWidget(self.uninstall_btn)
-        
-        self.action_buttons = [
-            self.refresh_btn, self.install_btn, self.export_btn, self.batch_btn,
-            self.enable_btn, self.disable_btn, self.uninstall_btn
-        ]
-        
-        self.main_layout.addLayout(button_layout)
-        
-        # Status bar
-        self.status_label = QLabel()
-        self.main_layout.addWidget(self.status_label)
-    
-    def _apply_theme(self):
-        """Apply current theme to all widgets"""
+
+    # -- theme / language -------------------------------------------------
+    def _apply_theme(self) -> None:
         theme = THEMES[self.current_theme]
-        
-        self.setStyleSheet(f"""
-            QWidget {{
-                background-color: {theme['bg']};
-                color: {theme['text']};
-            }}
-            
-            QTableWidget {{
-                background-color: {theme['surface']};
-                border: 1px solid {theme['border']};
-                gridline-color: {theme['border']};
-            }}
-            
-            QHeaderView::section {{
-                background-color: {theme['surface2']};
-                border: none;
-                border-bottom: 1px solid {theme['border']};
-                padding: 4px;
-                color: {theme['accent']};
-                font-weight: bold;
-            }}
-            
-            QPushButton {{
-                background-color: {theme['surface2']};
-                border: 1px solid {theme['border']};
-                border-radius: 4px;
-                padding: 6px;
-            }}
-            
-            QPushButton:hover {{
-                border-color: {theme['accent']};
-            }}
-            
-            QPushButton#dangerBtn {{
-                color: {theme['red']};
-                border-color: {theme['red']};
-            }}
-            
-            QLineEdit, QComboBox {{
-                background-color: {theme['surface2']};
-                border: 1px solid {theme['border']};
-                border-radius: 4px;
-                padding: 4px;
-            }}
-            
-            QLabel#infoArea {{
-                background-color: {theme['surface']};
-                border: 1px solid {theme['border']};
-                border-radius: 4px;
-                padding: 10px;
-            }}
-        """)
-        
-        # Update child widgets
-        self.package_table.update_theme(theme)
-    
-    def _update_language(self):
-        """Update all UI text for current language"""
-        strings = STRINGS[self.current_lang]
-        
-        # Update window title
-        self.setWindowTitle(strings["title"])
-        
-        # Update widgets
-        self.device_selector.update_language(strings)
-        self.filter_bar.update_language(strings)
-        self.package_table.update_language(strings)
-        
-        # Update buttons
-        self.refresh_btn.setText(strings["btn_refresh_apps"])
-        self.install_btn.setText(strings["btn_install_apk"])
-        self.export_btn.setText(strings["btn_export_apk"])
-        self.batch_btn.setText(strings["btn_batch"])
-        self.enable_btn.setText(strings["btn_enable"])
-        self.disable_btn.setText(strings["btn_disable"])
-        self.uninstall_btn.setText(strings["btn_uninstall"])
-        
-        # Update status
-        self.status_label.setText(strings["ready"])
-    
-    def _change_language(self, index: int):
-        """Handle language change"""
-        self.current_lang = LANG_EN if index == 0 else LANG_RU
+        set_active_theme(theme)
+        app = QApplication.instance()
+        if app is not None:
+            app.setPalette(build_palette(theme))
+            app.setStyleSheet(build_stylesheet(theme))
+        self.apps_page.update_theme(theme)
+        self.files_page.update_theme(theme)
+
+    def _update_language(self) -> None:
+        s = self.strings
+        self.setWindowTitle(s["window_title"])
+        self.title_label.setText(s["app_title"])
+        self.subtitle_label.setText(s["app_subtitle"])
+
+        self.theme_combo.blockSignals(True)
+        self.theme_combo.setItemText(0, s["theme_dark"])
+        self.theme_combo.setItemText(1, s["theme_light"])
+        self.theme_combo.setCurrentIndex(self.theme_combo.findData(self.current_theme))
+        self.theme_combo.blockSignals(False)
+
+        self.lang_combo.blockSignals(True)
+        self.lang_combo.setItemText(0, s["lang_auto"])
+        self.lang_combo.setItemText(1, "English")
+        self.lang_combo.setItemText(2, "Русский")
+        self.lang_combo.setCurrentIndex(self.lang_combo.findData(self.settings.language))
+        self.lang_combo.blockSignals(False)
+
+        self.devices_page.update_language(s)
+        self.device_page.update_language(s)
+        self.apps_page.set_language(self.current_lang)
+        self.apps_page.update_language(s)
+        self.files_page.update_language(s)
+        self.mirror_page.update_language(s)
+
+    def _change_language(self, index: int) -> None:
+        if index < 0:
+            return
+        setting = self.lang_combo.itemData(index)
+        self.settings.language = setting
+        self.current_lang = resolve_language(setting)
+        self.strings = get_strings(self.current_lang)
         self._update_language()
-        self._apply_filters()
-    
-    def _change_theme(self, index: int):
-        """Handle theme change"""
-        self.current_theme = THEME_DARK if index == 0 else THEME_LIGHT
+
+    def _change_theme(self, index: int) -> None:
+        if index < 0:
+            return
+        theme = self.theme_combo.itemData(index)
+        if theme not in THEMES:
+            return
+        self.current_theme = theme
+        self.settings.theme = theme
         self._apply_theme()
-    
-    def _set_loading(self, loading: bool):
-        """Set loading state"""
-        self.is_loading = loading
-        self.progress_bar.setVisible(loading)
-        self.progress_bar.setRange(0, 0 if loading else 1)
-        
-        for btn in self.action_buttons:
-            btn.setEnabled(not loading)
-    
-    def refresh_devices(self):
-        """Refresh connected devices list"""
-        self._set_status(STRINGS[self.current_lang]["loading_pkgs"])
-        self.adb.get_devices(self._handle_devices)
-    
-    def _handle_devices(self, output: str):
-        """Handle device list response"""
-        devices = []
-        
-        for line in output.splitlines()[1:]:
-            parts = line.split()
-            if len(parts) >= 2 and parts[1] == "device":
-                devices.append(parts[0])
-        
-        self.device_selector.update_devices(devices)
-        self._set_status(STRINGS[self.current_lang]["ready"])
-    
-    def _on_device_changed(self, device_id: str):
-        """Handle device selection change"""
-        if not device_id:  # Empty device ID means no device selected
-            return
-        self._load_device_info()
-        self.load_packages()
-    
-    def _load_device_info(self):
-        """Load device information"""
-        device = self.device_selector.get_selected_device()
-        if not device:
-            return
-        
-        self.adb.get_device_properties(
-            device, self._handle_device_info
-        )
-    
-    def _handle_device_info(self, output: str):
-        """Handle device info response"""
-        props = {}
-        
-        for line in output.splitlines():
-            if "]: [" not in line:
-                continue
-            try:
-                key, value = line.split("]: [", 1)
-                props[key[1:]] = value[:-1]
-            except:
-                continue
-        
-        model = props.get("ro.product.model", "Unknown")
-        brand = props.get("ro.product.brand", "").capitalize()
-        version = props.get("ro.build.version.release", "?")
-        
-        info = f"{brand} {model} | Android {version}".strip()
-        self.device_selector.update_device_info(info)
-    
-    def load_packages(self):
-        """Load all packages from device"""
-        device = self.device_selector.get_selected_device()
-        if not device:
-            return
-        
-        self._set_loading(True)
-        self._set_status(STRINGS[self.current_lang]["loading_pkgs"])
-        self.adb.get_packages(device, callback=self._handle_packages)
-    
-    def _handle_packages(self, output: str):
-        """Handle packages list response"""
-        self.packages_buffer.clear()
-        
-        for line in output.splitlines():
-            if not line.startswith("package:"):
-                continue
-            try:
-                path, package = line[8:].rsplit("=", 1)
-                self.packages_buffer[package.strip()] = {
-                    "path": path,
-                    "status": STATUS_ENABLED,
-                }
-            except:
-                continue
-        
-        # Load disabled packages
-        device = self.device_selector.get_selected_device()
-        self.adb.get_disabled_packages(
-            device, callback=self._handle_disabled_packages
-        )
-    
-    def _handle_disabled_packages(self, output: str):
-        """Handle disabled packages response"""
-        for line in output.splitlines():
-            package = line.replace("package:", "").strip()
-            if package in self.packages_buffer:
-                self.packages_buffer[package]["status"] = STATUS_DISABLED
-        
-        # Build package list
-        self.all_packages.clear()
-        
-        for package, info in self.packages_buffer.items():
-            app_type = (
-                TYPE_SYSTEM
-                if any(p in info["path"] for p in SYSTEM_PATHS)
-                else TYPE_USER
-            )
-            
-            self.all_packages.append(
-                PackageInfo(
-                    package=package,
-                    status=info["status"],
-                    app_type=app_type,
-                    path=info["path"],
-                )
-            )
-        
-        self.all_packages.sort(key=lambda x: x.package)
-        self._apply_filters()
-        self._set_loading(False)
-        
-        self._set_status(
-            STRINGS[self.current_lang]["loaded_count"].format(
-                len(self.all_packages)
-            )
-        )
-    
-    def _apply_filters(self):
-        """Apply search and filter criteria"""
-        search = self.filter_bar.get_search_text()
-        type_filter = self.filter_bar.get_type_filter()
-        status_filter = self.filter_bar.get_status_filter()
-        
-        filtered = [
-            pkg for pkg in self.all_packages
-            if (not search or search in pkg.package.lower())
-            and (type_filter == "all" or pkg.app_type == type_filter)
-            and (status_filter == "all" or pkg.status == status_filter)
-        ]
-        
-        self.package_table.set_packages(filtered)
-    
-    def _show_package_info(self, package: str):
-        """Show detailed info for selected package"""
-        app = next(
-            (a for a in self.all_packages if a.package == package),
-            None
-        )
-        if not app:
-            return
-        
-        theme = THEMES[self.current_theme]
-        strings = STRINGS[self.current_lang]
-        
-        status_text = (
-            strings["stat_en"]
-            if app.status == STATUS_ENABLED
-            else strings["stat_dis"]
-        )
-        status_color = (
-            theme["green"]
-            if app.status == STATUS_ENABLED
-            else theme["red"]
-        )
-        
-        text = (
-            f"<b>{package}</b> | "
-            f"<span style='color:{status_color}'>{status_text}</span><br>"
-        )
-        
-        # Add UAD info if available
-        uad_info = self.uad_loader.get_app_info(package)
-        if uad_info:
-            text += (
-                f"<p><b>List:</b> {uad_info.get('list', '?')} | "
-                f"<b>Removal:</b> {uad_info.get('removal', '?')}</p>"
-                f"<p style='color:{theme['text_dim']}'>"
-                f"{uad_info.get('description', '')}</p>"
-            )
-        else:
-            text += (
-                f"<p style='color:{theme['text_dim']}'>"
-                f"{strings['no_info']}</p>"
-            )
-        
-        self.info_label.setText(text)
-    
-    def _change_state(self, action: str):
-        """Enable/disable selected package"""
-        device = self.device_selector.get_selected_device()
-        package = self.package_table.get_selected_package()
-        
-        if not device or not package:
-            return
-        
-        self.adb.change_package_state(
-            device, action, package,
-            callback=lambda output: self._handle_action_result(output, package),
-            error_callback=lambda msg: self._handle_error(package, msg)
-        )
-    
-    def _uninstall(self):
-        """Uninstall selected package"""
-        device = self.device_selector.get_selected_device()
-        package = self.package_table.get_selected_package()
-        
-        if not device or not package:
-            return
-        
-        # Warning for system apps
-        app = next(
-            (a for a in self.all_packages if a.package == package),
-            None
-        )
-        if app and app.app_type == TYPE_SYSTEM:
-            strings = STRINGS[self.current_lang]
-            result = QMessageBox.warning(
-                self, "Warning", strings["confirm_sys"],
-                QMessageBox.Yes | QMessageBox.No
-            )
-            if result != QMessageBox.Yes:
-                return
-        
-        self.adb.uninstall_package(
-            device, package,
-            callback=lambda output: self._handle_action_result(output, package),
-            error_callback=lambda msg: self._handle_error(package, msg)
-        )
-    
-    def _install_apk(self):
-        """Install APK file"""
-        device = self.device_selector.get_selected_device()
-        if not device:
-            return
-        
-        file_path, _ = QFileDialog.getOpenFileName(
-            self, "Select APK", "", "APK files (*.apk)"
-        )
-        if not file_path:
-            return
-        
-        self._set_loading(True)
-        
-        def on_finish(output):
-            self._set_loading(False)
-            if "Success" in output:
-                QMessageBox.information(
-                    self, "Success",
-                    STRINGS[self.current_lang]["install_ok"]
-                )
-            self.load_packages()
-        
-        self.adb.install_apk(device, file_path, callback=on_finish)
-    
-    def _export_apk(self):
-        """Export APK file from device"""
-        device = self.device_selector.get_selected_device()
-        package = self.package_table.get_selected_package()
-        
-        if not device or not package:
-            strings = STRINGS[self.current_lang]
-            QMessageBox.warning(
-                self, "Warning",
-                strings["err_no_dev"] if not device else "Select a package to export"
-            )
-            return
-        
-        # Get default filename from package name
-        default_filename = f"{package}.apk"
-        
-        file_path, _ = QFileDialog.getSaveFileName(
-            self, "Save APK", default_filename, "APK files (*.apk)"
-        )
-        if not file_path:
-            return
-        
-        self._set_loading(True)
-        
-        def on_finish(output):
-            self._set_loading(False)
-            strings = STRINGS[self.current_lang]
-            if "Success" in output or "pull" in output.lower() or os.path.exists(file_path):
-                QMessageBox.information(
-                    self, "Success",
-                    strings["export_ok"].format(file_path)
-                )
-                self.load_packages()
-            else:
-                QMessageBox.critical(
-                    self, "Error",
-                    strings["export_err"].format(output)
-                )
-        
-        def on_error(error_msg):
-            self._set_loading(False)
-            strings = STRINGS[self.current_lang]
-            QMessageBox.critical(
-                self, "Error",
-                strings["export_err"].format(error_msg)
-            )
-        
-        self.adb.export_apk(device, package, file_path, callback=on_finish, error_callback=on_error)
-    
-    def _batch_disable(self):
-        """Open batch disable dialog"""
-        device = self.device_selector.get_selected_device()
-        if not device:
-            return
-        
-        strings = STRINGS[self.current_lang]
-        
-        dialog = QDialog(self)
-        dialog.setWindowTitle(strings["btn_batch"])
-        dialog.resize(500, 450)
-        
-        layout = QVBoxLayout(dialog)
-        editor = QTextEdit()
-        layout.addWidget(editor)
-        
-        run_btn = QPushButton(strings["btn_disable"])
-        layout.addWidget(run_btn)
-        
-        def run_batch():
-            packages = [
-                line.strip()
-                for line in editor.toPlainText().splitlines()
-                if line.strip()
-            ]
-            if not packages:
-                return
-            
-            self._set_loading(True)
-            
-            # Disable packages sequentially
-            for i, package in enumerate(packages):
-                self.adb.change_package_state(
-                    device, "disable", package,
-                    callback=lambda out, p=package: None  # ignore individual results
-                )
-            
-            dialog.accept()
-            QTimer.singleShot(500, self.load_packages)
-        
-        run_btn.clicked.connect(run_batch)
-        dialog.exec_()
-    
-    def _handle_action_result(self, output: str, package: str):
-        """Handle result of enable/disable/uninstall"""
-        strings = STRINGS[self.current_lang]
-        
-        if any(x in output for x in [
-            "Security exception", "Permission denied", "not allowed"
-        ]):
-            QMessageBox.critical(
-                self, "Error",
-                strings["err_protected"].format(package)
-            )
-        elif "Error" in output or "Failure" in output:
-            QMessageBox.warning(
-                self, "Error",
-                strings["err_cmd"].format(output)
-            )
-        
-        QTimer.singleShot(400, self.load_packages)
-    
-    def _handle_error(self, package: str, error_msg: str):
-        """Handle ADB command error"""
-        strings = STRINGS[self.current_lang]
-        QMessageBox.critical(
-            self, "Error",
-            strings["err_cmd"].format(error_msg)
-        )
-    
-    def _set_status(self, text: str):
-        """Update status bar text"""
+
+    # -- status / busy ----------------------------------------------------
+    def _set_status(self, text: str) -> None:
         self.status_label.setText(text)
-    
-    def refresh_apps(self):
-        """Refresh apps list"""
-        self.load_packages()
-    
-    def closeEvent(self, event):
-        """Handle window close event"""
+
+    def _set_busy(self, busy: bool) -> None:
+        self._busy = busy
+        self.progress_bar.setVisible(busy)
+        self.progress_bar.setRange(0, 0 if busy else 1)
+        self.progress_bar.setValue(0)
+
+    # -- navigation -------------------------------------------------------
+    def _open_device(self, serial: str) -> None:
+        self.current_device = serial
+        info = self.devices_page.get_info(serial) or serial
+        self.device_page.set_device(serial, info)
+        self.stack.setCurrentIndex(self.PAGE_DEVICE)
+        self._set_status(self.strings["ready"])
+
+    def _open_mode(self, mode: str) -> None:
+        serial = self.current_device
+        if not serial:
+            return
+        info = self.devices_page.get_info(serial) or serial
+        if mode == "apps":
+            self.apps_page.set_device(serial, info)
+            self.stack.setCurrentIndex(self.PAGE_APPS)
+            self.apps_page.load_packages()
+        elif mode == "files":
+            self.files_page.set_device(serial, info)
+            self.stack.setCurrentIndex(self.PAGE_FILES)
+            self.files_page.refresh()
+        elif mode == "mirror":
+            self.mirror_page.set_device(serial, info)
+            self.stack.setCurrentIndex(self.PAGE_MIRROR)
+
+    def _show_hub(self) -> None:
+        if self.stack.currentIndex() == self.PAGE_MIRROR:
+            self.mirror_page.on_leave()
+        self.stack.setCurrentIndex(self.PAGE_DEVICE)
+
+    def _show_devices(self) -> None:
+        if self.stack.currentIndex() == self.PAGE_MIRROR:
+            self.mirror_page.on_leave()
+        self.stack.setCurrentIndex(self.PAGE_DEVICES)
+
+    # -- lifecycle --------------------------------------------------------
+    def closeEvent(self, event) -> None:
+        self.mirror_page.shutdown()
+        self.apps_page.shutdown()
+        self.files_page.shutdown()
         self.adb.cleanup()
         super().closeEvent(event)

@@ -1,21 +1,101 @@
 # Changelog
 
+All notable changes to Android App Manager are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+versions use [Semantic Versioning](https://semver.org/).
+
+## [0.5.0] — 2026-12-25
+
 ### Added
-- Initial release
-- GUI for managing Android applications via ADB
-- Support for viewing all installed applications
-- Enable/disable applications
-- Uninstall applications (including system apps)
-- Install APK files
-- Batch disable operations
-- Dark/Light theme support
-- Russian and English language support
-- Integration with Universal Android Debloater lists
-- .deb and .rpm package support
+- Application names in the app list: labels are read from each APK's `AndroidManifest.xml`/`resources.arsc` on the device with a built-in AXML/ARSC parser (no `aapt` needed), loaded in a background worker and cached in `~/.cache/adb-app-manager/labels.json`.
+- New package table columns: application name, package name, status icon (enabled/disabled) and type icon (system/user) with tooltips; search matches both application name and package name.
+- **Package list…** batch input dialog: paste package names as text, see found/missing packages, mark them in the table or disable/uninstall them directly.
+- `AdwaitaComboBox` flat dropdown control used for all selectors (theme, language, filters, bitrates, file roots); Adwaita checkboxes with an SVG check mark; flat Adwaita page headers, toolbars and filter bar.
+- Tests for APK label extraction (AXML/ARSC), batch input dialog, new apps table columns/icons/search, hidden checked packages, `AdwaitaComboBox`, X11 preference logic, window lookup and X11 embedding (reparenting, resize tracking, cleanup).
+
+### Fixed
+- In-window screen mirroring: the scrcpy window is located by process id and an ASCII-safe title, scrcpy runs with `SDL_VIDEODRIVER=x11`, and the app selects X11/XWayland by default even when `QT_QPA_PLATFORM=wayland` is set globally (override with `ADB_APP_NATIVE_WAYLAND=1`).
+- In-window mirroring now really embeds the scrcpy window: on X11/XWayland it is detached from the window manager (`override-redirect`) and reparented into the Qt container's X11 window via libX11 (`core/x11_embed.py`), follows container resizes, and cleans up correctly between sessions.
+- Checked packages hidden by a filter stay selected and counted; bulk actions work on them too.
+- Package table selection handles filtered views correctly.
+
+### Changed
+- Screenshots and documentation updated for the new columns, batch dialog and Adwaita controls.
+
+## [0.4.0] — 2026-12-25
+
+### Added
+- File preview and playback in the Files page: double-click or **Preview** downloads the file and opens images, text, audio and video (built-in Qt Multimedia player with an "Open in external application" fallback).
+- Collapsible mirroring options block (collapsed by default) to leave room for the mirrored screen.
+- Automatic start of in-window mirroring when the Device screen page opens.
+- Adwaita-style interface matching current GNOME: flat headerbar, GNOME palettes for light/dark themes, 12 px cards, 8 px controls, GNOME blue accent.
+
+### Changed
+- In-window mirroring now works on GNOME Wayland sessions by selecting the X11 platform plugin via XWayland automatically when available, and launching scrcpy with `SDL_VIDEODRIVER=x11` so its window can be embedded with `QWindow.fromWinId`.
+- Files page: **Preview** action added; double-click on a file previews it.
+- Documentation and screenshots updated for the new mirroring, preview and Adwaita styling.
+
+### Removed
+- Floating mirror window mode (button, dialog and scrcpy always-on-top options).
+
+## [0.3.0] — 2026-12-25
+
+### Added
+- Device-first navigation: the home screen lists connected devices (model, Android version, USB/Wi-Fi badge) with refresh and a Wi-Fi `adb connect` field; choosing a device opens a hub with **Device screen**, **Applications** and **Files**.
+- New file manager for the device: directory browsing (`ls -la` parsing), quick roots, parent navigation, download to PC, upload from PC, create folder, rename and recursive delete, with batch progress and failure reports.
+- Screen mirroring page with three modes: embedded inside the main window (X11 embedding via `xdotool`/`wmctrl`), a separate scrcpy window, and a floating window (embedded always-on-top dialog on X11, or an always-on-top borderless scrcpy window elsewhere).
+- Theme-aware `QPalette` plus a custom `CheckBoxDelegate`; checkboxes are now visible and readable in both dark and light themes.
+- New screenshots in `docs/images/` for the devices screen, device hub, applications, files and mirroring pages.
+
+### Changed
+- Main window split into pages with a `QStackedWidget`: `DevicesPage`, `DevicePage`, `AppsPage`, `FilesPage`, `MirrorPage`; global header keeps only theme and language selectors.
+- Refresh button in the header replaced with text buttons; Type column widened; application page keeps filters, table, details panel and batch action bar.
+- `AdbController` gained `shell_command` (with `shlex.quote` for remote arguments), `run_shell`, `run_raw` and `run_batch`.
+- `scrcpy_controller` supports `--always-on-top`, `--window-borderless`, window size options and X11 window lookup.
+- UI strings and documentation updated for both languages.
+
+### Removed
+- Obsolete `MirrorDialog` and `DeviceSelector` modules (replaced by `MirrorPage` and `DevicesPage`).
+
+## [0.2.0] — 2026-12-25
+
+### Added
+- Redesigned main window: header bar with device picker and screen-mirroring button, filter bar, package table with a details panel, and a bottom action bar with selection counters.
+- Automatic UI language detection (Russian/English) from the system locale, with a manual override (`Auto / English / Русский`) stored in QSettings.
+- Batch processing: checkbox selection in the package table, select-all-visible / clear-selection, header checkbox, Space key toggle, bulk enable, bulk disable and bulk uninstall with progress and a per-item failure report.
+- Screen mirroring via scrcpy: USB or Wi-Fi (`adb connect`), screen-off, stay-awake, audio playback, touch display, bitrate and max-size options; device stay-awake settings are saved and restored after the session (based on the author's `scrcpy_usb2-1.sh`).
+- Right-hand details panel showing package path, status, type and Universal Android Debloater notes.
+- Persisted theme (dark/light) and language preferences.
+- Documentation set in English and Russian: `README.md`, `README.ru.md`, `docs/` and `docs/ru/`.
+- `tests/` coverage for validators, locale detection, ADB parsers, scrcpy command building, batch worker and offscreen UI smoke tests.
+- MIT `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+
+### Changed
+- Reworked the UI palette and stylesheet in the style of the author's `camera_recorder` project.
+- ADB callbacks are now delivered in the GUI thread via queued signals; batch operations run sequentially in a single worker thread.
+- CI workflow updated: Python 3.10–3.13, current GitHub Actions versions, headless Qt tests.
+- Packaging scripts updated for version 0.2.0, Python 3.10+ dependency, UAD data placement and scrcpy suggestion.
+- Python requirement raised to 3.10+.
+
+### Fixed
+- Replaced bare `except:` handlers and duplicated validation logic; the ADB controller now uses shared validators.
+- `install_apk` validates the APK path; Wi-Fi addresses are validated for host/port form and port range.
+- ADB failures reported with exit code 0 (e.g. `Failure [...]`, `SecurityException`) are now detected.
+- Worker threads are cleaned up safely after completion.
+- High-DPI attributes are set before creating `QApplication`.
+- UAD lists are found both in a source checkout and in an installed package layout.
+
+## [0.1.0] — 2026-05-08
+
+### Added
+- Initial modular release: GUI for managing Android applications via ADB.
+- View installed applications, enable/disable, uninstall (including system apps).
+- Install APK files, export APK files from the device.
+- Batch disable dialog.
+- Dark/light theme support, Russian and English interface.
+- Integration with Universal Android Debloater lists.
+- `.deb` and `.rpm` packaging scripts.
 
 ### Technical
-- Modular architecture with separate UI, core, and utils
-- Proper error handling and validation
-- Threaded ADB operations
-- Theme system
-- Internationalization support
+- Modular architecture with separate UI, core and utils packages.
+- Threaded ADB operations, theme system, internationalization support.

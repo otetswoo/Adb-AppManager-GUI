@@ -1,0 +1,89 @@
+# Requirements, building, tests
+
+## Supported platform
+
+- Linux desktop (X11 or Wayland).
+- Python 3.10+.
+- Runtime dependencies: PyQt5 ≥ 5.15, `adb`; `scrcpy` is optional (screen mirroring only).
+- No other Python packages are needed at runtime.
+
+## Development environment
+
+```sh
+git clone https://github.com/otetswoo/Adb-AppManager-GUI.git
+cd Adb-AppManager-GUI
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+`requirements-dev.txt` includes PyQt5, pytest, pytest-qt, flake8, black and mypy.
+
+## Running the application
+
+```sh
+python3 main.py
+```
+
+The entry point adds `src/` to `sys.path` and calls `android_manager.main.main()`. Inside an installation the module can also be started with `python3 -m android_manager.main`.
+
+## Tests and checks
+
+```sh
+QT_QPA_PLATFORM=offscreen python3 -m pytest tests/ -v
+flake8 src/ --max-line-length=100
+black --check src/
+```
+
+UI tests run headless with the Qt `offscreen` platform plugin and use demo data, so neither a device nor `adb` is required. The test suite covers:
+
+- package name, APK path, device ID and Wi-Fi address validation;
+- Russian/English locale detection and explicit language overrides;
+- ADB output parsers (`devices`, `pm list packages`, `getprop`, failure detection);
+- scrcpy command building and batch worker behaviour;
+- file manager helpers: `ls -la` parsing, path helpers, name validation, safe shell quoting;
+- file preview helpers (`detect_preview_kind`, text truncation), preview dialog and FilesPage preview flow;
+- APK label extraction (AXML manifest, `resources.arsc` resolution, friendly-name fallback, cache keys);
+- package table columns/icons/search, hidden checked packages and the batch package list dialog;
+- Adwaita dropdown painting, X11 platform preference logic and window lookup helper;
+- offscreen UI smoke tests: device cards, hub navigation, multi-selection, filters, language switch, details panel, files page navigation, mirroring page options toggle and auto-start.
+
+## Building packages
+
+The scripts in `scripts/` build packages from the working tree.
+
+### DEB
+
+Requirements: `dpkg-deb`. Run:
+
+```sh
+bash scripts/build_deb.sh
+```
+
+Result: `adb-appmanager-gui_0.2.0_all.deb`. The application is installed to `/opt/adb-appmanager-gui`, with `/usr/bin/adb-appmanager`, a desktop entry and a 256×256 icon.
+
+### RPM
+
+Requirements: `rpmbuild`. Run:
+
+```sh
+bash scripts/build_rpm.sh
+```
+
+Result: `adb-appmanager-gui-0.2.0-1.noarch.rpm`.
+
+### Both
+
+```sh
+bash scripts/build_all.sh
+```
+
+The script checks for `python3`, `dpkg-deb` and `rpmbuild`, then runs both builds.
+
+## CI
+
+`.github/workflows/python-tests.yml` runs on pushes and pull requests for Python 3.10–3.13: installs dependencies, runs pytest with `QT_QPA_PLATFORM=offscreen`, runs flake8 and `black --check`.
+
+## Data files
+
+`uad_lists.json` lives in the repository root. `UADLoader` looks for it next to its module, in the package root (installed layout), in the repository root, in `data/` relative to the working directory, and in `~/.local/share/android-manager/`.
