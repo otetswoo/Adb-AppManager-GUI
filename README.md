@@ -26,7 +26,14 @@
 
 ## Build and run
 
-There are no prebuilt releases yet: DEB and RPM packages are built locally from source.
+Install or update from the latest GitHub release with one command — the script detects the distribution (DEB/RPM), installs the package and refreshes the icon caches:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/instal.sh | bash
+```
+
+Use `--dry-run` to download the package and see what would be installed without changing the system, or `--help` for the options:
+`curl -fsSL .../instal.sh | bash -s -- --dry-run`.
 
 Requirements: Linux, Python 3.10+, PyQt5, `adb` (package `android-tools` on ALT Linux, `adb` on Debian/Ubuntu). For screen mirroring, install `scrcpy`.
 

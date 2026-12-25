@@ -26,7 +26,14 @@
 
 ## Сборка и запуск
 
-Готовых сборок нет: пакеты DEB и RPM собираются локально из исходников.
+Установка или обновление из последнего релиза GitHub одной командой — скрипт сам определит дистрибутив (DEB/RPM), установит пакет и обновит кеши иконок:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/instal.sh | bash
+```
+
+С `--dry-run` скрипт скачает пакет и покажет, что будет установлено, не меняя систему; справка — `--help`:
+`curl -fsSL .../instal.sh | bash -s -- --dry-run`.
 
 Требования: Linux, Python 3.10+, PyQt5, `adb` (пакет `android-tools` в ALT Linux, `adb` в Debian/Ubuntu). Для трансляции экрана нужен `scrcpy`.
 

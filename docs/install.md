@@ -9,6 +9,31 @@
 
 On the Android device enable **Settings → About phone → tap Build number 7 times**, then **Developer options → USB debugging**. Connect the device with a USB cable and confirm the authorization prompt on its screen.
 
+## One-command install and update
+
+`instal.sh` downloads the matching package from the latest GitHub release, installs or updates Android App Manager and refreshes the icon caches.
+
+Install or update:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/instal.sh | bash
+```
+
+The script detects the distribution and package manager (DEB or RPM), picks the asset for the host architecture, installs it with the system package manager (asking for `sudo` only for installation), and then:
+
+- removes stale user icon caches (`~/.cache/icon-cache.kcache`, GTK 3/4 icon caches);
+- regenerates the system and user `hicolor` icon theme caches (`gtk-update-icon-cache`, `gtk4-update-icon-cache`, `xdg-icon-resource`);
+- updates the desktop application database and, when present, the KDE menu cache (`kbuildsycoca`) and XFCE desktop icons.
+
+Options:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/instal.sh | bash -s -- --dry-run
+curl -fsSL https://raw.githubusercontent.com/otetswoo/Adb-AppManager-GUI/main/instal.sh | bash -s -- --help
+```
+
+If the icon in the application menu is still stale after installation, log out and log back in.
+
 ## Run from source
 
 ```sh
