@@ -321,6 +321,39 @@ def build_stylesheet(theme: dict) -> str:
         background-color: {theme['surface3']};
         border-color: {theme['border']};
     }}
+    QPushButton#segmentButton {{
+        background-color: transparent;
+        color: {theme['text_dim']};
+        border: 1px solid {theme['border']};
+        border-radius: 8px;
+        padding: 6px 14px;
+    }}
+    QPushButton#segmentButton:hover {{
+        background-color: {theme['surface2']};
+    }}
+    QPushButton#segmentButton:checked {{
+        background-color: {theme['accent']};
+        color: {theme['accent_text']};
+        border-color: {theme['accent']};
+        font-weight: 700;
+    }}
+    QPushButton#recommendedAppButton {{
+        background-color: {theme['surface']};
+        color: {theme['text']};
+        border: 1px solid {theme['border']};
+        border-radius: 12px;
+        padding: 12px 16px;
+        text-align: left;
+        font-weight: 600;
+    }}
+    QPushButton#recommendedAppButton:hover {{
+        background-color: {theme['surface2']};
+        border-color: {theme['accent']};
+    }}
+    QPushButton#recommendedAppButton:disabled {{
+        color: {theme['text_dim']};
+        background-color: {theme['surface']};
+    }}
 
     QLineEdit {{
         background-color: {theme['input_bg']};

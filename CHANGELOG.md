@@ -4,6 +4,18 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] — 2026-12-25
+
+### Added
+- USB debugging / Developer options hint on the devices screen (RU/EN).
+- Redesigned modern application icon (SVG source and 16–512 px PNGs) installed into all hicolor icon sizes; desktop file now uses the extension-less icon name.
+- **Recommended** subsection in Applications with **Phone** and **TV** categories: buttons with app icons and descriptions, each downloads the latest APK for the device architecture and installs it after confirmation with progress feedback.
+- Catalog of 10 phone apps and 4 TV apps (including SolaTV direct download), bundled icons and tests for asset selection, categories and install flow.
+
+### Fixed
+- App icon and desktop identity unified as `adb-app-manager`: desktop file renamed to `adb-app-manager.desktop`, icons installed in all hicolor sizes (16–512 px), Wayland app_id and X11/XWayland `WM_CLASS` match `StartupWMClass`, the window icon prefers the installed theme icon, and package scripts refresh icon caches.
+- Package builds now install the new icon set and no longer include `__pycache__`/`.pyc`.
+
 ## [0.6.0] — 2026-12-25
 
 ### Added

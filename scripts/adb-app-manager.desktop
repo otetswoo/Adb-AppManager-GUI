@@ -2,8 +2,9 @@
 Name=Android App Manager
 Comment=Manage Android applications via ADB
 Exec=adb-appmanager
-Icon=adb-appmanager.png
+Icon=adb-app-manager
 Terminal=false
 Type=Application
 Categories=System;Qt;
 Keywords=android;adb;manager;apps;
+StartupWMClass=adb-app-manager

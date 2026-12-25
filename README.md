@@ -77,6 +77,7 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 - Bulk enable, bulk disable and bulk uninstall with a confirmation preview, progress bar and a per-item failure report.
 - `Space` toggles the checkbox of the current row.
 - **Package list…** opens a dialog for pasting package names as text (one per line, comma or space separated): found packages can be marked in the table or disabled/uninstalled right away; missing ones are listed.
+- **Recommended** subsection (Phone / TV): useful apps as buttons with icons; click an app to confirm, download its APK and install it on the device.
 
 **📦 APK files**
 - Install an APK on the selected device (`adb install -r`).

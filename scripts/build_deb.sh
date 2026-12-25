@@ -2,7 +2,7 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="0.6.0"
+VERSION="0.7.0"
 MAINTAINER="otetswoo"
 DESCRIPTION="GUI Android application manager using ADB"
 
@@ -34,12 +34,17 @@ if [ -f "uad_lists.json" ]; then
     cp uad_lists.json "${INSTALL_DIR}/uad_lists.json"
 fi
 
-# Copy icon file from icons directory
-if [ -f "src/android_manager/ui/icons/icon-256.png" ]; then
-    cp src/android_manager/ui/icons/icon-256.png "${INSTALL_DIR}/"
-    # Also install to system icon directory for desktop integration
-    cp src/android_manager/ui/icons/icon-256.png "${DEB_DIR}/usr/share/icons/hicolor/256x256/apps/adb-appmanager.png"
-fi
+# Copy icon files from icons directory (all hicolor sizes)
+for size in 16 32 48 64 128 256 512; do
+    icon="src/android_manager/ui/icons/icon-${size}.png"
+    if [ -f "${icon}" ]; then
+        if [ "${size}" = "256" ]; then
+            cp "${icon}" "${INSTALL_DIR}/"
+        fi
+        mkdir -p "${DEB_DIR}/usr/share/icons/hicolor/${size}x${size}/apps"
+        cp "${icon}" "${DEB_DIR}/usr/share/icons/hicolor/${size}x${size}/apps/adb-app-manager.png"
+    fi
+done
 
 # Create launcher
 cat > "${INSTALL_DIR}/run.sh" << 'EOF'
@@ -53,8 +58,8 @@ chmod +x "${INSTALL_DIR}/run.sh"
 ln -s "/opt/${APP_NAME}/run.sh" "${DEB_DIR}/usr/bin/adb-appmanager"
 
 # Copy desktop file
-if [ -f "scripts/android-manager.desktop" ]; then
-    cp scripts/android-manager.desktop "${DEB_DIR}/usr/share/applications/"
+if [ -f "scripts/adb-app-manager.desktop" ]; then
+    cp scripts/adb-app-manager.desktop "${DEB_DIR}/usr/share/applications/"
 fi
 
 # Create control file
@@ -87,7 +92,15 @@ if [ -f /opt/adb-appmanager-gui/requirements.txt ]; then
     pip3 install -r /opt/adb-appmanager-gui/requirements.txt || true
 fi
 if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database
+    update-desktop-database /usr/share/applications || true
+fi
+if [ -d /usr/share/icons/hicolor ]; then
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
+    if command -v gtk4-update-icon-cache >/dev/null 2>&1; then
+        gtk4-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
 fi
 exit 0
 EOF

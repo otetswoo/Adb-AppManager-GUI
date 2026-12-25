@@ -196,6 +196,20 @@ class DevicesPage(QWidget):
         empty_layout.addWidget(self.empty_hint)
         root.addWidget(self.empty_frame)
 
+        self.usb_hint_frame = QFrame()
+        self.usb_hint_frame.setObjectName("infoPanel")
+        usb_layout = QVBoxLayout(self.usb_hint_frame)
+        usb_layout.setContentsMargins(14, 10, 14, 10)
+        usb_layout.setSpacing(3)
+        self.usb_hint_title = QLabel(s["home_usb_hint_title"])
+        self.usb_hint_title.setObjectName("sectionTitle")
+        self.usb_hint_label = QLabel(s["home_usb_hint"])
+        self.usb_hint_label.setObjectName("hintLabel")
+        self.usb_hint_label.setWordWrap(True)
+        usb_layout.addWidget(self.usb_hint_title)
+        usb_layout.addWidget(self.usb_hint_label)
+        root.addWidget(self.usb_hint_frame)
+
         self._rebuild_cards()
 
     # -- data -------------------------------------------------------------
@@ -269,7 +283,6 @@ class DevicesPage(QWidget):
 
         if self._devices:
             self.empty_frame.setVisible(False)
-            self.empty_frame.setParent(None)
             for serial in self._devices:
                 card = DeviceCard(serial, self.strings, self.list_container)
                 card.clicked.connect(self.device_opened.emit)
@@ -281,8 +294,6 @@ class DevicesPage(QWidget):
         else:
             self.scroll_area.setVisible(False)
             self.empty_frame.setVisible(True)
-            if self.empty_frame.parent() is None:
-                self.layout().addWidget(self.empty_frame)
             return
         self.scroll_area.setVisible(True)
 
@@ -326,5 +337,7 @@ class DevicesPage(QWidget):
         self.connect_btn.setText(strings["btn_connect"])
         self.empty_title.setText(strings["no_devices_title"])
         self.empty_hint.setText(strings["no_devices_hint"])
+        self.usb_hint_title.setText(strings["home_usb_hint_title"])
+        self.usb_hint_label.setText(strings["home_usb_hint"])
         for card in self._cards.values():
             card.update_language(strings)

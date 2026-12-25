@@ -2,7 +2,7 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="0.6.0"
+VERSION="0.7.0"
 RELEASE="1"
 
 PROJECT_DIR="$(pwd)"
@@ -26,11 +26,14 @@ cp LICENSE "${STAGE_DIR}/" 2>/dev/null || true
 if [ -f "uad_lists.json" ]; then
     cp uad_lists.json "${STAGE_DIR}/"
 fi
-if [ -f "src/android_manager/ui/icons/icon-256.png" ]; then
-    cp src/android_manager/ui/icons/icon-256.png "${STAGE_DIR}/icon-256.png"
-fi
-if [ -f "scripts/android-manager.desktop" ]; then
-    cp scripts/android-manager.desktop "${STAGE_DIR}/android-manager.desktop"
+for size in 16 32 48 64 128 256 512; do
+    icon="src/android_manager/ui/icons/icon-${size}.png"
+    if [ -f "${icon}" ]; then
+        cp "${icon}" "${STAGE_DIR}/icon-${size}.png"
+    fi
+done
+if [ -f "scripts/adb-app-manager.desktop" ]; then
+    cp scripts/adb-app-manager.desktop "${STAGE_DIR}/adb-app-manager.desktop"
 fi
 find "${STAGE_DIR}" -type d -name "__pycache__" -prune -exec rm -rf {} + 2>/dev/null || true
 find "${STAGE_DIR}" -type f -name "*.pyc" -delete 2>/dev/null || true
@@ -84,9 +87,13 @@ chmod 755 %{buildroot}/opt/${APP_NAME}/run.sh
 mkdir -p %{buildroot}/usr/bin
 ln -s /opt/${APP_NAME}/run.sh %{buildroot}/usr/bin/adb-appmanager
 mkdir -p %{buildroot}/usr/share/applications
-cp %{_sourcedir}/${APP_NAME}-${VERSION}/android-manager.desktop %{buildroot}/usr/share/applications/
-mkdir -p %{buildroot}/usr/share/icons/hicolor/256x256/apps
-cp %{_sourcedir}/${APP_NAME}-${VERSION}/icon-256.png %{buildroot}/usr/share/icons/hicolor/256x256/apps/adb-appmanager.png
+cp %{_sourcedir}/${APP_NAME}-${VERSION}/adb-app-manager.desktop %{buildroot}/usr/share/applications/
+for size in 16 32 48 64 128 256 512; do
+    if [ -f %{_sourcedir}/${APP_NAME}-${VERSION}/icon-\${size}.png ]; then
+        mkdir -p %{buildroot}/usr/share/icons/hicolor/\${size}x\${size}/apps
+        cp %{_sourcedir}/${APP_NAME}-${VERSION}/icon-\${size}.png %{buildroot}/usr/share/icons/hicolor/\${size}x\${size}/apps/adb-app-manager.png
+    fi
+done
 
 %post
 if [ -f /opt/${APP_NAME}/requirements.txt ]; then
@@ -95,14 +102,22 @@ if [ -f /opt/${APP_NAME}/requirements.txt ]; then
     fi
 fi
 if command -v update-desktop-database >/dev/null 2>&1; then
-    update-desktop-database
+    update-desktop-database /usr/share/applications || true
+fi
+if [ -d /usr/share/icons/hicolor ]; then
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
+    if command -v gtk4-update-icon-cache >/dev/null 2>&1; then
+        gtk4-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+    fi
 fi
 
 %files
 /opt/${APP_NAME}/
 /usr/bin/adb-appmanager
-/usr/share/applications/android-manager.desktop
-/usr/share/icons/hicolor/256x256/apps/adb-appmanager.png
+/usr/share/applications/adb-app-manager.desktop
+/usr/share/icons/hicolor/
 
 %changelog
 * $(LC_ALL=C date +"%a %b %d %Y") otetswoo - ${VERSION}-${RELEASE}

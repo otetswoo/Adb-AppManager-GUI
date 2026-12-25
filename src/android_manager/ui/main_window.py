@@ -22,6 +22,7 @@ from PyQt5.QtWidgets import (
 from ..core.adb_controller import AdbController
 from ..data.uad_loader import UADLoader
 from ..utils.constants import (
+    APP_ID,
     APP_NAME,
     LANG_AUTO,
     LANG_EN,
@@ -43,6 +44,18 @@ from .apps_page import AppsPage
 from .device_page import DevicePage
 from .devices_page import DevicesPage
 from .files_page import FilesPage
+
+
+def load_app_icon():
+    """Return the installed theme icon, or the bundled icon when run from source."""
+    from PyQt5.QtGui import QIcon
+
+    icon = QIcon.fromTheme(APP_ID)
+    if icon.isNull():
+        icon_path = os.path.join(os.path.dirname(__file__), "icons", "icon-256.png")
+        if os.path.exists(icon_path):
+            icon = QIcon(icon_path)
+    return icon
 
 
 class MainWindow(QMainWindow):
@@ -149,11 +162,9 @@ class MainWindow(QMainWindow):
         self.statusBar().addPermanentWidget(self.progress_bar)
 
     def _apply_window_icon(self) -> None:
-        from PyQt5.QtGui import QIcon
-
-        icon_path = os.path.join(os.path.dirname(__file__), "icons", "icon-256.png")
-        if os.path.exists(icon_path):
-            self.setWindowIcon(QIcon(icon_path))
+        icon = load_app_icon()
+        if not icon.isNull():
+            self.setWindowIcon(icon)
 
     # -- theme / language -------------------------------------------------
     def _apply_theme(self) -> None:

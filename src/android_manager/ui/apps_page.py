@@ -4,6 +4,7 @@ import os
 from typing import List, Optional
 
 from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtGui import QFont, QFontMetrics
 from PyQt5.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -12,7 +13,9 @@ from PyQt5.QtWidgets import (
     QLabel,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSplitter,
+    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -31,6 +34,7 @@ from .batch_dialog import BatchInputDialog
 from .filter_bar import FilterBar
 from .info_panel import InfoPanel
 from .package_table import PackageTable
+from .recommended_page import RecommendedPage
 
 
 class AppsPage(QWidget):
@@ -90,11 +94,29 @@ class AppsPage(QWidget):
         header.addStretch(1)
         root.addWidget(self.header_bar)
 
+        self.tabs_bar = QWidget()
+        tabs = QHBoxLayout(self.tabs_bar)
+        tabs.setContentsMargins(0, 0, 0, 0)
+        tabs.setSpacing(6)
+        self.installed_tab = QPushButton(s["apps_tab_installed"])
+        self.installed_tab.setObjectName("segmentButton")
+        self.installed_tab.setCheckable(True)
+        self.installed_tab.setChecked(True)
+        self.installed_tab.clicked.connect(lambda: self._switch_tab(0))
+        tabs.addWidget(self.installed_tab)
+        self.recommended_tab = QPushButton(s["apps_tab_recommended"])
+        self.recommended_tab.setObjectName("segmentButton")
+        self.recommended_tab.setCheckable(True)
+        self.recommended_tab.clicked.connect(lambda: self._switch_tab(1))
+        tabs.addWidget(self.recommended_tab)
+        tabs.addStretch(1)
+        self._fit_tab_buttons()
+        root.addWidget(self.tabs_bar)
+
         self.filter_bar = FilterBar()
         self.filter_bar.filter_changed.connect(self._apply_filters)
         self.filter_bar.select_all_requested.connect(self._select_all_visible)
         self.filter_bar.clear_selection_requested.connect(self._clear_selection)
-        root.addWidget(self.filter_bar)
 
         splitter = QSplitter(Qt.Horizontal)
         splitter.setHandleWidth(10)
@@ -106,7 +128,6 @@ class AppsPage(QWidget):
         splitter.addWidget(self.info_panel)
         splitter.setStretchFactor(0, 1)
         splitter.setStretchFactor(1, 0)
-        root.addWidget(splitter, 1)
 
         self.action_bar = QFrame()
         self.action_bar.setObjectName("actionBar")
@@ -142,13 +163,43 @@ class AppsPage(QWidget):
         self.uninstall_btn.setObjectName("dangerButton")
         self.uninstall_btn.clicked.connect(lambda: self._run_batch("uninstall"))
         actions.addWidget(self.uninstall_btn)
-        root.addWidget(self.action_bar)
+
+        self.installed_widget = QWidget()
+        installed_layout = QVBoxLayout(self.installed_widget)
+        installed_layout.setContentsMargins(0, 0, 0, 0)
+        installed_layout.setSpacing(12)
+        installed_layout.addWidget(self.filter_bar)
+        installed_layout.addWidget(splitter, 1)
+        installed_layout.addWidget(self.action_bar)
+
+        self.recommended_page = RecommendedPage(self.adb, self.strings, self)
+        self.recommended_page.set_language(self.language)
+        self.recommended_page.status.connect(self.status.emit)
+
+        self.content_stack = QStackedWidget()
+        self.content_stack.addWidget(self.installed_widget)
+        self.content_stack.addWidget(self.recommended_page)
+        root.addWidget(self.content_stack, 1)
 
         self._update_action_states()
+
+    def _fit_tab_buttons(self) -> None:
+        for button in (self.installed_tab, self.recommended_tab):
+            button.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
+            font = QFont(button.font())
+            font.setBold(True)
+            width = QFontMetrics(font).horizontalAdvance(button.text()) + 44
+            button.setMinimumWidth(max(72, width))
+
+    def _switch_tab(self, index: int) -> None:
+        self.content_stack.setCurrentIndex(index)
+        self.installed_tab.setChecked(index == 0)
+        self.recommended_tab.setChecked(index == 1)
 
     # -- device / localization / theme ------------------------------------
     def set_language(self, language: str) -> None:
         self.language = language or "ru"
+        self.recommended_page.set_language(self.language)
 
     def set_device(self, serial: str, info: str) -> None:
         self._stop_label_worker()
@@ -159,6 +210,7 @@ class AppsPage(QWidget):
         self._packages_output = ""
         self.package_table.set_packages([])
         self.info_panel.clear()
+        self.recommended_page.set_device(serial, info)
         self._update_action_states()
 
     def update_language(self, strings: dict) -> None:
@@ -173,6 +225,10 @@ class AppsPage(QWidget):
         self.export_btn.setText(strings["btn_export_apk"])
         self.batch_btn.setText(strings["batch_btn"])
         self.batch_btn.setToolTip(strings["batch_btn_tip"])
+        self.installed_tab.setText(strings["apps_tab_installed"])
+        self.recommended_tab.setText(strings["apps_tab_recommended"])
+        self._fit_tab_buttons()
+        self.recommended_page.update_language(strings)
         self._update_action_states()
 
     def update_theme(self, theme: dict) -> None:
@@ -519,3 +575,4 @@ class AppsPage(QWidget):
         self._stop_label_worker()
         if self._batch_worker is not None and self._batch_worker.isRunning():
             self._batch_worker.cancel()
+        self.recommended_page.shutdown()
