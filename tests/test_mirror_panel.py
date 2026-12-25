@@ -20,8 +20,8 @@ def test_mirror_panel_options_and_command_preview(qapp, monkeypatch):
     try:
         preview = panel.command_preview()
         assert "--serial=emulator-5554" in preview
-        assert "--video-bit-rate=2M" in preview
-        assert "--max-size=720" in preview
+        assert "--video-bit-rate=8M" in preview
+        assert "--max-size=1080" in preview
 
         assert panel.options_frame.isHidden()
         assert not panel.show_btn.isHidden()
@@ -33,6 +33,34 @@ def test_mirror_panel_options_and_command_preview(qapp, monkeypatch):
         assert not panel.options_frame.isHidden()
         panel.options_toggle.click()
         assert panel.options_frame.isHidden()
+    finally:
+        panel.close()
+
+
+def test_mirror_panel_auto_quality_follows_connection(qapp, monkeypatch):
+    panel = _panel(monkeypatch)
+    try:
+        assert panel.auto_quality_check.isChecked()
+        assert not panel.bitrate_combo.isEnabled()
+        assert not panel.size_combo.isEnabled()
+        assert "--video-bit-rate=8M" in panel.command_preview()
+        assert "--max-size=1080" in panel.command_preview()
+        assert "USB" in panel.auto_quality_hint.text()
+
+        panel.set_device("192.168.1.50:5555", "Wi-Fi device")
+        assert "--video-bit-rate=2M" in panel.command_preview()
+        assert "--max-size=720" in panel.command_preview()
+        assert "Wi-Fi" in panel.auto_quality_hint.text()
+
+        panel.auto_quality_check.setChecked(False)
+        assert panel.bitrate_combo.isEnabled()
+        assert panel.size_combo.isEnabled()
+        assert panel.auto_quality_hint.isHidden()
+        panel.bitrate_combo.setCurrentIndex(panel.bitrate_combo.findData("4M"))
+        panel.size_combo.setCurrentIndex(panel.size_combo.findData(480))
+        preview = panel.command_preview()
+        assert "--video-bit-rate=4M" in preview
+        assert "--max-size=480" in preview
     finally:
         panel.close()
 
@@ -96,7 +124,11 @@ def test_mirror_panel_start_and_stop(qapp, monkeypatch):
         assert not panel.show_btn.isHidden()
         assert panel.stop_btn.isHidden()
         assert panel.screen_off_check.isEnabled()
+        assert panel.auto_quality_check.isEnabled()
+        assert not panel.bitrate_combo.isEnabled()
+        panel.auto_quality_check.setChecked(False)
         assert panel.bitrate_combo.isEnabled()
+        assert panel.size_combo.isEnabled()
     finally:
         panel.close()
 

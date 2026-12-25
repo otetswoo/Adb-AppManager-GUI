@@ -3,7 +3,7 @@
 APP_NAME = "Android App Manager"
 APP_ID = "adb-app-manager"
 ORG_NAME = "otetswoo"
-APP_VERSION = "0.7.0"
+APP_VERSION = "0.8.0"
 
 # ADB constants
 PM_USER = "--user"

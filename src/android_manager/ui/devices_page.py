@@ -16,7 +16,7 @@ from PyQt5.QtWidgets import (
 
 from ..core.adb_controller import AdbController
 from ..core.adb_parser import parse_devices, parse_getprop
-from ..utils.validators import validate_wifi_address
+from ..utils.validators import is_wireless_serial, validate_wifi_address
 
 
 def format_device_info(props: dict, unknown: str) -> str:
@@ -34,11 +34,6 @@ def format_device_info(props: dict, unknown: str) -> str:
     if version:
         parts.append(f"Android {version}")
     return " · ".join(parts) or unknown
-
-
-def is_wireless_serial(serial: str) -> bool:
-    """Wi-Fi ADB serials look like ``host:port``."""
-    return ":" in serial
 
 
 class DeviceCard(QFrame):

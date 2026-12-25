@@ -11,6 +11,8 @@
 
 <p align="center"><b>English</b> · <a href="README.ru.md">Русский</a></p>
 
+<p align="center">This application is developed in collaboration with <a href="https://multitool.works/">Multitool</a>.</p>
+
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License: MIT"></a>
   <a href="https://github.com/otetswoo/Adb-AppManager-GUI/actions/workflows/python-tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/otetswoo/Adb-AppManager-GUI/python-tests.yml?branch=main&style=flat-square&label=CI" alt="CI"></a>
@@ -92,7 +94,7 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 **🖥️ Screen mirroring**
 - The **Device screen** panel is shown directly on the device page: press **Show** to launch [scrcpy](https://github.com/Genymobile/scrcpy) in a separate window; the **⚙** button expands or collapses the mirroring options.
 - While mirroring is running **Show** changes to **Stop**; stopping the session or closing the scrcpy window ends it and restores the saved device power settings.
-- Options are collapsed by default: turn the phone screen off, keep the device awake, audio playback, show touches, video bitrate and max size. Changes apply to the next start; options are disabled while mirroring is running.
+- Options are collapsed by default: turn the phone screen off, keep the device awake, audio playback, show touches, auto quality by connection (USB: 8M / 1080p, Wi-Fi: 2M / 720p; enabled by default), video bitrate and max size. Changes apply to the next start; options are disabled while mirroring is running.
 - Mirroring works in a normal Wayland or X11 session — no `xdotool`, `wmctrl` or X11 plugin is required.
 - Keyboard and mouse control work in the scrcpy window, as in the author's standalone scripts.
 

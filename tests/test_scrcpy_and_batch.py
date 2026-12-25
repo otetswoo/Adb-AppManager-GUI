@@ -4,6 +4,7 @@ from src.android_manager.core.adb_controller import AdbBatchWorker
 from src.android_manager.core.scrcpy_controller import (
     DevicePowerGuard,
     MirrorOptions,
+    auto_quality_for,
     build_scrcpy_command,
 )
 
@@ -43,6 +44,32 @@ def test_build_scrcpy_command_all_options():
     assert not any(arg.startswith("--max-size") for arg in cmd)
     assert "--show-touches" not in cmd
     assert "--stay-awake" not in cmd
+
+
+def test_auto_quality_profiles_by_connection():
+    assert auto_quality_for("R58M123") == ("8M", 1080)
+    assert auto_quality_for("emulator-5554") == ("8M", 1080)
+    assert auto_quality_for("192.168.1.50:5555") == ("2M", 720)
+
+    usb = MirrorOptions(serial="R58M123", auto_quality=True)
+    cmd = build_scrcpy_command(usb, "scrcpy")
+    assert "--video-bit-rate=8M" in cmd
+    assert "--max-size=1080" in cmd
+
+    wifi = MirrorOptions(serial="192.168.1.50:5555", auto_quality=True)
+    cmd = build_scrcpy_command(wifi, "scrcpy")
+    assert "--video-bit-rate=2M" in cmd
+    assert "--max-size=720" in cmd
+
+    manual = MirrorOptions(
+        serial="192.168.1.50:5555",
+        auto_quality=False,
+        video_bitrate="4M",
+        max_size=480,
+    )
+    cmd = build_scrcpy_command(manual, "scrcpy")
+    assert "--video-bit-rate=4M" in cmd
+    assert "--max-size=480" in cmd
 
 
 def test_power_guard_numeric_check():

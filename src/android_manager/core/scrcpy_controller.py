@@ -8,7 +8,7 @@ saved and overridden, and they are restored when scrcpy exits.
 import shutil
 import subprocess
 from dataclasses import dataclass
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from PyQt5.QtCore import QThread, pyqtSignal
 
@@ -17,9 +17,22 @@ from ..utils.constants import (
     DEFAULT_SCRCPY_BITRATE,
     DEFAULT_SCRCPY_MAX_SIZE,
 )
+from ..utils.validators import is_wireless_serial
 
 SCREEN_OFF_TIMEOUT_MAX = "2147483647"
 STAY_ON_WHILE_PLUGGED_IN_FORCED = "3"
+
+# Automatic quality presets: wireless ADB is slower and less stable than USB.
+AUTO_QUALITY_BY_CONNECTION = {
+    "usb": ("8M", 1080),
+    "wireless": ("2M", 720),
+}
+
+
+def auto_quality_for(serial: str) -> Tuple[str, int]:
+    """Return ``(video_bitrate, max_size)`` for the device connection type."""
+    kind = "wireless" if is_wireless_serial(serial) else "usb"
+    return AUTO_QUALITY_BY_CONNECTION[kind]
 
 
 def scrcpy_binary() -> Optional[str]:
@@ -43,6 +56,7 @@ class MirrorOptions:
     show_touches: bool = True
     video_bitrate: str = DEFAULT_SCRCPY_BITRATE
     max_size: int = DEFAULT_SCRCPY_MAX_SIZE  # 0 means native size
+    auto_quality: bool = False
     window_title: str = APP_NAME
 
 
@@ -51,14 +65,18 @@ def build_scrcpy_command(
     scrcpy_path: str = "scrcpy",
 ) -> List[str]:
     """Build the scrcpy argument list for the given options."""
+    bitrate = options.video_bitrate
+    max_size = options.max_size
+    if options.auto_quality:
+        bitrate, max_size = auto_quality_for(options.serial)
     command = [
         scrcpy_path,
         f"--serial={options.serial}",
-        f"--video-bit-rate={options.video_bitrate}",
+        f"--video-bit-rate={bitrate}",
         "--keyboard=uhid",
     ]
-    if options.max_size and options.max_size > 0:
-        command.append(f"--max-size={options.max_size}")
+    if max_size and max_size > 0:
+        command.append(f"--max-size={max_size}")
     if options.show_touches:
         command.append("--show-touches")
     if options.turn_screen_off:

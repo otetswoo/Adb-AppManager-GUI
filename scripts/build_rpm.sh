@@ -2,7 +2,7 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="0.7.0"
+VERSION="0.8.0"
 RELEASE="1"
 
 PROJECT_DIR="$(pwd)"

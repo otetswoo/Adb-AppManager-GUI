@@ -60,18 +60,18 @@ python main.py
 bash scripts/build_all.sh
 ```
 
-Результат — `adb-appmanager-gui_0.7.0_all.deb` и `adb-appmanager-gui-0.7.0-1.noarch.rpm`. Зависимости для сборки и отдельные скрипты описаны в [building.md](building.md).
+Результат — `adb-appmanager-gui_0.8.0_all.deb` и `adb-appmanager-gui-0.8.0-1.noarch.rpm`. Зависимости для сборки и отдельные скрипты описаны в [building.md](building.md).
 
 Установка в Debian/Ubuntu:
 
 ```sh
-sudo apt install ./adb-appmanager-gui_0.7.0_all.deb
+sudo apt install ./adb-appmanager-gui_0.8.0_all.deb
 ```
 
 Установка в ALT Linux:
 
 ```sh
-sudo apt-get install -y -- "$(realpath adb-appmanager-gui-0.7.0-1.noarch.rpm)"
+sudo apt-get install -y -- "$(realpath adb-appmanager-gui-0.8.0-1.noarch.rpm)"
 ```
 
 Скрипты устанавливают приложение в `/opt/adb-appmanager-gui`, добавляют запускаемый файл `adb-appmanager`, запись в меню и значок 256×256. Пакет просит `pip3` доустановить PyQt5 после установки, если его нет; в дистрибутивах с системным пакетом PyQt5 лучше поставить его заранее, чтобы установка не обращалась к сети.

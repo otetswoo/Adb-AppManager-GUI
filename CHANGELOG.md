@@ -4,6 +4,12 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] — 2026-12-25
+
+### Added
+- Automatic screen mirroring quality by connection type: USB uses 8M / 1080p, Wi-Fi uses 2M / 720p. **Auto quality by connection** is enabled by default in the mirroring options; disabling it restores manual bitrate and max-size selection.
+- README note that the application is developed in collaboration with [MultiTool](https://multitool.works/).
+
 ## [0.7.0] — 2026-12-25
 
 ### Added

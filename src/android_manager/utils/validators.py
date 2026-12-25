@@ -37,3 +37,8 @@ def validate_wifi_address(address: str) -> bool:
         return False
     port = address.strip().rsplit(":", 1)[1]
     return 1 <= int(port) <= 65535
+
+
+def is_wireless_serial(serial: str) -> bool:
+    """Wi-Fi ADB serials look like ``host:port``."""
+    return ":" in (serial or "")

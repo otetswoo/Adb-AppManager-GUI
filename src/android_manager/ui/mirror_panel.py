@@ -18,10 +18,12 @@ from ..core.adb_controller import AdbController
 from ..core.scrcpy_controller import (
     MirrorOptions,
     ScrcpySession,
+    auto_quality_for,
     build_scrcpy_command,
     scrcpy_binary,
 )
 from ..utils.constants import DEFAULT_SCRCPY_BITRATE, DEFAULT_SCRCPY_MAX_SIZE
+from ..utils.validators import is_wireless_serial
 from .adwaita import AdwaitaComboBox
 
 
@@ -120,25 +122,35 @@ class MirrorPanel(QFrame):
         grid.addWidget(self.audio_check, 1, 0)
         grid.addWidget(self.touches_check, 1, 1)
 
+        self.auto_quality_check = QCheckBox(s["mirror_opt_auto_quality"])
+        self.auto_quality_check.setChecked(True)
+        self.auto_quality_check.toggled.connect(self._on_auto_quality_toggled)
+        grid.addWidget(self.auto_quality_check, 2, 0, 1, 2)
+
         self.bitrate_label = QLabel(s["mirror_bitrate"])
-        grid.addWidget(self.bitrate_label, 2, 0)
+        grid.addWidget(self.bitrate_label, 3, 0)
         self.bitrate_combo = AdwaitaComboBox()
         for value in ("1M", "2M", "4M", "8M"):
             self.bitrate_combo.addItem(value, value)
         self.bitrate_combo.setCurrentIndex(
             self.bitrate_combo.findData(DEFAULT_SCRCPY_BITRATE)
         )
-        grid.addWidget(self.bitrate_combo, 2, 1)
+        grid.addWidget(self.bitrate_combo, 3, 1)
 
         self.size_label = QLabel(s["mirror_max_size"])
-        grid.addWidget(self.size_label, 3, 0)
+        grid.addWidget(self.size_label, 4, 0)
         self.size_combo = AdwaitaComboBox()
         for value in (480, 720, 1080, 0):
             label = str(value) if value else s["mirror_native_size"]
             self.size_combo.addItem(label, value)
         self.size_combo.setCurrentIndex(self.size_combo.findData(DEFAULT_SCRCPY_MAX_SIZE))
-        grid.addWidget(self.size_combo, 3, 1)
+        grid.addWidget(self.size_combo, 4, 1)
         options_layout.addLayout(grid)
+
+        self.auto_quality_hint = QLabel("")
+        self.auto_quality_hint.setObjectName("hintLabel")
+        self.auto_quality_hint.setWordWrap(True)
+        options_layout.addWidget(self.auto_quality_hint)
         self.options_frame.setVisible(False)
         root.addWidget(self.options_frame)
 
@@ -149,6 +161,7 @@ class MirrorPanel(QFrame):
         self.device = serial
         self._device_info = info or serial
         self._set_status("")
+        self._update_auto_quality_hint()
         self._update_buttons()
 
     def update_language(self, strings: dict) -> None:
@@ -161,6 +174,7 @@ class MirrorPanel(QFrame):
         self.stay_awake_check.setText(strings["mirror_opt_stay_awake"])
         self.audio_check.setText(strings["mirror_opt_audio"])
         self.touches_check.setText(strings["mirror_opt_touches"])
+        self.auto_quality_check.setText(strings["mirror_opt_auto_quality"])
         self.bitrate_label.setText(strings["mirror_bitrate"])
         self.size_label.setText(strings["mirror_max_size"])
         native_index = self.size_combo.findData(0)
@@ -169,6 +183,7 @@ class MirrorPanel(QFrame):
         self.show_btn.setText(strings["mirror_btn_show"])
         self.stop_btn.setText(strings["mirror_btn_stop"])
         self.hint_label.setText(strings["mirror_no_scrcpy"])
+        self._update_auto_quality_hint()
         if self._active:
             self.status_label.setText(strings["mirror_running_separate"])
         self._update_buttons()
@@ -185,10 +200,33 @@ class MirrorPanel(QFrame):
             self.stay_awake_check,
             self.audio_check,
             self.touches_check,
-            self.bitrate_combo,
-            self.size_combo,
+            self.auto_quality_check,
         ):
             widget.setEnabled(enabled)
+        manual_quality = enabled and not self.auto_quality_check.isChecked()
+        self.bitrate_combo.setEnabled(manual_quality)
+        self.size_combo.setEnabled(manual_quality)
+
+    def _on_auto_quality_toggled(self, _checked: bool) -> None:
+        idle = not self._active and self._session is None
+        self._set_options_enabled(idle)
+        self._update_auto_quality_hint()
+
+    def _update_auto_quality_hint(self) -> None:
+        auto = self.auto_quality_check.isChecked()
+        self.auto_quality_hint.setVisible(auto and bool(self.device))
+        if not auto or not self.device:
+            self.auto_quality_hint.setText("")
+            return
+        bitrate, max_size = auto_quality_for(self.device)
+        connection = self.strings[
+            "badge_wifi" if is_wireless_serial(self.device) else "badge_usb"
+        ]
+        self.auto_quality_hint.setText(
+            self.strings["mirror_auto_quality_hint"].format(
+                connection, max_size, bitrate
+            )
+        )
 
     def _update_buttons(self) -> None:
         has_scrcpy = scrcpy_binary() is not None
@@ -217,6 +255,7 @@ class MirrorPanel(QFrame):
             show_touches=self.touches_check.isChecked(),
             video_bitrate=self.bitrate_combo.currentData(),
             max_size=self.size_combo.currentData(),
+            auto_quality=self.auto_quality_check.isChecked(),
             window_title=self._window_title(),
         )
 

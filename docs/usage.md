@@ -53,7 +53,7 @@ The **Files** page browses device storage over ADB.
 The **Device screen** panel on the device page configures and launches [scrcpy](https://github.com/Genymobile/scrcpy) in a separate window.
 
 - **Show** starts scrcpy in a separate window; while mirroring is running the button changes to **Stop**.
-- The **⚙** button expands or collapses the mirroring options (collapsed by default): **Turn phone screen off**, **Keep the device awake** (saves and restores `screen_off_timeout`, `stay_on_while_plugged_in` and Doze state around the session), **Play device audio**, **Show touches**, video bitrate (1M/2M/4M/8M, default 2M) and max size (480/720/1080/native, default 720).
+- The **⚙** button expands or collapses the mirroring options (collapsed by default): **Turn phone screen off**, **Keep the device awake** (saves and restores `screen_off_timeout`, `stay_on_while_plugged_in` and Doze state around the session), **Play device audio**, **Show touches**, **Auto quality by connection** (USB: 8M / 1080p, Wi-Fi: 2M / 720p; enabled by default), video bitrate (1M/2M/4M/8M, default 2M) and max size (480/720/1080/native, default 720).
 - Options are disabled while mirroring is running; changes apply to the next start. Stopping the session or closing the scrcpy window restores the saved power settings.
 - Leaving the device page stops the mirroring session; switching to Applications or Files keeps the separate scrcpy window running.
 

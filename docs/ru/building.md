@@ -61,7 +61,7 @@ UI-тесты идут без экрана через платформенный
 bash scripts/build_deb.sh
 ```
 
-Результат: `adb-appmanager-gui_0.2.0_all.deb`. Приложение ставится в `/opt/adb-appmanager-gui`, добавляются `/usr/bin/adb-appmanager`, запись в меню и значок 256×256.
+Результат: `adb-appmanager-gui_0.8.0_all.deb`. Приложение ставится в `/opt/adb-appmanager-gui`, добавляются `/usr/bin/adb-appmanager`, запись в меню и значок 256×256.
 
 ### RPM
 
@@ -71,7 +71,7 @@ bash scripts/build_deb.sh
 bash scripts/build_rpm.sh
 ```
 
-Результат: `adb-appmanager-gui-0.2.0-1.noarch.rpm`.
+Результат: `adb-appmanager-gui-0.8.0-1.noarch.rpm`.
 
 ### Оба пакета
 
