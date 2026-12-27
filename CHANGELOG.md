@@ -4,6 +4,26 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] — 2026-12-27
+
+### Added
+- **Find in network** button on the Devices screen: discovers Wi-Fi ADB devices via mDNS (`adb mdns services`, Android 11+ wireless debugging) and by scanning the local `/24` subnet on port `5555` (`adb tcpip 5555`). Found addresses are listed under the Wi-Fi bar and connect with one click; manual IP entry remains available.
+- **Update UAD database** button on the Applications page: downloads the latest `uad_lists.json` from the UAD upstream source in a background thread, validates it, atomically saves it to the user data directory and reloads package details without restarting. A failed or invalid download keeps the existing database intact.
+- **Export list** on the Applications page: saves all loaded packages as Markdown, JSON or CSV with device metadata, labels, paths and UAD details for AI analysis or external tools.
+- **Webcam** panel on the device page: camera preview in a separate scrcpy window, back/front camera, resolution and FPS settings, audio capture source, PC monitoring toggle, file recording and optional v4l2loopback virtual camera output.
+- Adwaita-style frameless main window: custom draggable title bar, minimize/maximize/close buttons, rounded border and edge resizing.
+
+### Fixed
+- Removed duplicated download status in the Recommended subsection: status is now shown only in the main window status bar, and the local progress bar shows percentage graphically only.
+- UAD updater now accepts both the current upstream JSON object keyed by package name and the legacy JSON array format, so database updates from the upstream source work again.
+- Camera preview now applies the correct video orientation: automatic 90°/270° rotation for back/front cameras with a manual rotation override in the camera options (fixes the 90° rotated camera view).
+- Window controls are now drawn as GNOME/Adwaita-style circular symbolic buttons (minimize, maximize/restore, close) instead of text glyphs.
+- Fixed a crash when stopping or closing a camera/mirroring session whose scrcpy process did not exit on SIGTERM: shutdown now escalates to SIGKILL and detaches stubborn QThreads instead of destroying a running thread.
+- Screen mirroring: added keyboard mode selection (UHID physical / SDK text), a button to open Android physical keyboard settings and a **Switch layout** button that sends Ctrl+Space to the device; the panel explains that UHID uses the Android keyboard layout.
+
+### Changed
+- Release packages (`.deb`/`.rpm`) are now written to the `releases/` directory; build scripts, documentation and the root `.gitignore` were updated accordingly. The project root no longer stores release artifacts.
+
 ## [0.8.0] — 2026-12-25
 
 ### Added

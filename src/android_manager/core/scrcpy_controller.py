@@ -8,6 +8,8 @@ saved and overridden, and they are restored when scrcpy exits.
 import shutil
 import subprocess
 from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 from PyQt5.QtCore import QThread, pyqtSignal
@@ -57,6 +59,7 @@ class MirrorOptions:
     video_bitrate: str = DEFAULT_SCRCPY_BITRATE
     max_size: int = DEFAULT_SCRCPY_MAX_SIZE  # 0 means native size
     auto_quality: bool = False
+    keyboard_mode: str = "uhid"
     window_title: str = APP_NAME
 
 
@@ -73,8 +76,11 @@ def build_scrcpy_command(
         scrcpy_path,
         f"--serial={options.serial}",
         f"--video-bit-rate={bitrate}",
-        "--keyboard=uhid",
     ]
+    if options.keyboard_mode == "sdk":
+        command.extend(["--keyboard=sdk", "--prefer-text"])
+    else:
+        command.append(f"--keyboard={options.keyboard_mode or 'uhid'}")
     if max_size and max_size > 0:
         command.append(f"--max-size={max_size}")
     if options.show_touches:
@@ -88,6 +94,90 @@ def build_scrcpy_command(
     if options.window_title:
         command.append(f"--window-title={options.window_title}")
     return command
+
+
+@dataclass
+class CameraOptions:
+    """Parameters of a scrcpy camera / webcam session."""
+
+    serial: str
+    facing: str = "back"
+    resolution: str = ""
+    orientation: int = 90
+    fps: int = 30
+    audio: bool = True
+    audio_source: str = "mic"
+    audio_playback: bool = True
+    record_path: str = ""
+    v4l2_sink: str = ""
+    window_title: str = APP_NAME
+
+
+def build_camera_command(
+    options: CameraOptions,
+    scrcpy_path: str = "scrcpy",
+) -> List[str]:
+    """Build the scrcpy argument list for camera capture / webcam mode."""
+    command = [
+        scrcpy_path,
+        f"--serial={options.serial}",
+        "--video-source=camera",
+    ]
+    if options.facing:
+        command.append(f"--camera-facing={options.facing}")
+    if options.resolution:
+        command.append(f"--camera-size={options.resolution}")
+    if options.orientation is not None:
+        command.append(f"--orientation={int(options.orientation)}")
+    if options.fps:
+        command.append(f"--camera-fps={options.fps}")
+    if options.audio:
+        command.append(f"--audio-source={options.audio_source}")
+        if not options.audio_playback:
+            command.append("--no-audio-playback")
+    else:
+        command.append("--no-audio")
+    if options.record_path:
+        command.append(f"--record={options.record_path}")
+    if options.v4l2_sink:
+        command.append(f"--v4l2-sink={options.v4l2_sink}")
+    if options.window_title:
+        command.append(f"--window-title={options.window_title}")
+    return command
+
+
+@lru_cache(maxsize=4)
+def scrcpy_supports_v4l2(scrcpy_path: str = "scrcpy") -> bool:
+    """Return True when the installed scrcpy can write to a v4l2 sink."""
+    try:
+        result = subprocess.run(
+            [scrcpy_path, "--help"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except Exception:
+        return False
+    text = (result.stdout or "") + (result.stderr or "")
+    return "--v4l2-sink" in text
+
+
+def v4l2loopback_devices() -> List[str]:
+    """List v4l2loopback device nodes currently exposed by the kernel."""
+    devices: List[str] = []
+    sys_dir = Path("/sys/class/video4linux")
+    if not sys_dir.is_dir():
+        return devices
+    for entry in sorted(sys_dir.glob("video*")):
+        try:
+            name = (entry / "name").read_text(encoding="utf-8", errors="ignore").lower()
+        except OSError:
+            continue
+        if any(token in name for token in ("loopback", "dummy video", "android camera")):
+            device = f"/dev/{entry.name}"
+            if Path(device).exists():
+                devices.append(device)
+    return devices
 
 
 class DevicePowerGuard:
@@ -150,6 +240,9 @@ class DevicePowerGuard:
             pass
 
 
+_DETACHED_SESSIONS: List["ScrcpySession"] = []
+
+
 class ScrcpySession(QThread):
     """Run a scrcpy process and restore device settings on exit."""
 
@@ -158,9 +251,10 @@ class ScrcpySession(QThread):
     failed = pyqtSignal(str)
     finished_session = pyqtSignal(int)
 
-    def __init__(self, options: MirrorOptions, parent=None):
+    def __init__(self, options, parent=None, command_builder=None):
         super().__init__(parent)
         self.options = options
+        self._command_builder = command_builder or build_scrcpy_command
         self._process: Optional[subprocess.Popen] = None
         self.pid: Optional[int] = None
         self._cancelled = False
@@ -172,17 +266,19 @@ class ScrcpySession(QThread):
             return
         adb = adb_binary_path()
         guard = None
-        if self.options.stay_awake and adb:
+        if getattr(self.options, "stay_awake", False) and adb:
             guard = DevicePowerGuard(adb, self.options.serial)
             guard.apply()
         try:
-            command = build_scrcpy_command(self.options, scrcpy)
+            command = self._command_builder(self.options, scrcpy)
             self.log.emit(" ".join(command))
             self._process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 bufsize=1,
             )
             self.pid = self._process.pid
@@ -199,15 +295,55 @@ class ScrcpySession(QThread):
         except Exception as exc:  # pragma: no cover - defensive
             self.failed.emit(str(exc))
         finally:
+            process = self._process
+            if process is not None and process.poll() is None:
+                try:
+                    process.kill()
+                except Exception:
+                    pass
             if guard is not None:
                 guard.restore()
 
-    def stop(self) -> None:
-        """Ask scrcpy to close; the session then restores device settings."""
+    def stop(self, force: bool = False) -> None:
+        """Ask scrcpy to close; force sends SIGKILL to the process."""
         self._cancelled = True
         process = self._process
         if process is not None and process.poll() is None:
             try:
-                process.terminate()
+                if force:
+                    process.kill()
+                    if process.stdout is not None:
+                        process.stdout.close()
+                else:
+                    process.terminate()
             except Exception:
                 pass
+
+    def stop_and_wait(
+        self, timeout_ms: int = 1500, kill_timeout_ms: int = 1000
+    ) -> bool:
+        """Stop scrcpy and wait for the thread, escalating to SIGKILL.
+
+        Returns True when the worker thread has finished.
+        """
+        if not self.isRunning():
+            return True
+        self.stop()
+        if self.wait(timeout_ms):
+            return True
+        self.stop(force=True)
+        return bool(self.wait(kill_timeout_ms))
+
+    def detach(self) -> None:
+        """Detach a still-running thread so widget destruction cannot abort Qt."""
+        if self in _DETACHED_SESSIONS:
+            return
+        self.setParent(None)
+        _DETACHED_SESSIONS.append(self)
+
+        def cleanup(session=self):
+            if session in _DETACHED_SESSIONS:
+                _DETACHED_SESSIONS.remove(session)
+            session.deleteLater()
+
+        self.finished.connect(cleanup)

@@ -92,11 +92,8 @@ class RecommendedPage(QWidget):
 
         self.progress_bar = QProgressBar()
         self.progress_bar.setVisible(False)
+        self.progress_bar.setTextVisible(False)
         root.addWidget(self.progress_bar)
-        self.status_label = QLabel("")
-        self.status_label.setObjectName("hintLabel")
-        self.status_label.setWordWrap(True)
-        root.addWidget(self.status_label)
 
     def _fallback_icon(self, title: str) -> QIcon:
         pix = QPixmap(64, 64)
@@ -231,7 +228,7 @@ class RecommendedPage(QWidget):
         worker.start()
 
     def _set_status(self, text: str) -> None:
-        self.status_label.setText(text)
+        # The main window status bar is the only surface for download status.
         if text:
             self.status.emit(text)
 

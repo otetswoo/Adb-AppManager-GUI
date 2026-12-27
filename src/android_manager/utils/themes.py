@@ -119,6 +119,41 @@ def build_stylesheet(theme: dict) -> str:
         background-color: {theme['bg']};
         color: {theme['text']};
     }}
+    QMainWindow#mainWindow, QWidget#windowRoot {{
+        background-color: transparent;
+        border: none;
+    }}
+    QFrame#windowFrame {{
+        background-color: {theme['bg']};
+        border: 1px solid {theme['border']};
+        border-radius: 12px;
+    }}
+    QFrame#statusBar {{
+        background-color: transparent;
+        border: none;
+        border-top: 1px solid {theme['border']};
+        border-bottom-left-radius: 12px;
+        border-bottom-right-radius: 12px;
+    }}
+    QPushButton#windowButton, QPushButton#windowCloseButton {{
+        background-color: transparent;
+        border: none;
+        border-radius: 14px;
+        padding: 0;
+        min-height: 0;
+        min-width: 0;
+        font-size: 13pt;
+        font-weight: 600;
+        color: {theme['text_dim']};
+    }}
+    QPushButton#windowButton:hover {{
+        background-color: {theme['surface2']};
+        color: {theme['text']};
+    }}
+    QPushButton#windowCloseButton:hover {{
+        background-color: {theme['red']};
+        color: {theme['accent_text']};
+    }}
 
     QWidget {{
         color: {theme['text']};
@@ -128,7 +163,8 @@ def build_stylesheet(theme: dict) -> str:
         background-color: {theme['headerbar_bg']};
         border: none;
         border-bottom: 1px solid {theme['border']};
-        border-radius: 0;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
     }}
 
     QFrame#infoPanel, QFrame#pathBar {{

@@ -145,7 +145,30 @@ class MirrorPanel(QFrame):
             self.size_combo.addItem(label, value)
         self.size_combo.setCurrentIndex(self.size_combo.findData(DEFAULT_SCRCPY_MAX_SIZE))
         grid.addWidget(self.size_combo, 4, 1)
+
+        self.keyboard_label = QLabel(s["mirror_keyboard_mode_label"])
+        grid.addWidget(self.keyboard_label, 5, 0)
+        self.keyboard_combo = AdwaitaComboBox()
+        self.keyboard_combo.addItem(s["mirror_keyboard_uhid"], "uhid")
+        self.keyboard_combo.addItem(s["mirror_keyboard_sdk"], "sdk")
+        grid.addWidget(self.keyboard_combo, 5, 1)
         options_layout.addLayout(grid)
+
+        keyboard_buttons = QHBoxLayout()
+        keyboard_buttons.setSpacing(8)
+        self.keyboard_settings_btn = QPushButton(s["mirror_btn_keyboard_settings"])
+        self.keyboard_settings_btn.clicked.connect(self.open_keyboard_settings)
+        keyboard_buttons.addWidget(self.keyboard_settings_btn)
+        self.switch_layout_btn = QPushButton(s["mirror_btn_switch_layout"])
+        self.switch_layout_btn.clicked.connect(self.switch_keyboard_layout)
+        keyboard_buttons.addWidget(self.switch_layout_btn)
+        keyboard_buttons.addStretch(1)
+        options_layout.addLayout(keyboard_buttons)
+
+        self.keyboard_hint = QLabel(s["mirror_keyboard_hint"])
+        self.keyboard_hint.setObjectName("hintLabel")
+        self.keyboard_hint.setWordWrap(True)
+        options_layout.addWidget(self.keyboard_hint)
 
         self.auto_quality_hint = QLabel("")
         self.auto_quality_hint.setObjectName("hintLabel")
@@ -180,6 +203,16 @@ class MirrorPanel(QFrame):
         native_index = self.size_combo.findData(0)
         if native_index >= 0:
             self.size_combo.setItemText(native_index, strings["mirror_native_size"])
+        self.keyboard_label.setText(strings["mirror_keyboard_mode_label"])
+        self.keyboard_combo.setItemText(
+            self.keyboard_combo.findData("uhid"), strings["mirror_keyboard_uhid"]
+        )
+        self.keyboard_combo.setItemText(
+            self.keyboard_combo.findData("sdk"), strings["mirror_keyboard_sdk"]
+        )
+        self.keyboard_settings_btn.setText(strings["mirror_btn_keyboard_settings"])
+        self.switch_layout_btn.setText(strings["mirror_btn_switch_layout"])
+        self.keyboard_hint.setText(strings["mirror_keyboard_hint"])
         self.show_btn.setText(strings["mirror_btn_show"])
         self.stop_btn.setText(strings["mirror_btn_stop"])
         self.hint_label.setText(strings["mirror_no_scrcpy"])
@@ -237,6 +270,8 @@ class MirrorPanel(QFrame):
         self.show_btn.setEnabled(idle and has_dev and has_scrcpy)
         self.stop_btn.setEnabled(not idle)
         self.hint_label.setVisible(not has_scrcpy)
+        self.keyboard_settings_btn.setEnabled(has_dev)
+        self.switch_layout_btn.setEnabled(has_dev)
         self._set_options_enabled(idle)
         self.options_toggle.setToolTip(self.strings["mirror_settings_tooltip"])
 
@@ -256,6 +291,7 @@ class MirrorPanel(QFrame):
             video_bitrate=self.bitrate_combo.currentData(),
             max_size=self.size_combo.currentData(),
             auto_quality=self.auto_quality_check.isChecked(),
+            keyboard_mode=self.keyboard_combo.currentData() or "uhid",
             window_title=self._window_title(),
         )
 
@@ -263,6 +299,37 @@ class MirrorPanel(QFrame):
         """Return the scrcpy command that would be started (for diagnostics)."""
         options = self._collect_options()
         return " ".join(build_scrcpy_command(options, scrcpy_binary() or "scrcpy"))
+
+    # -- keyboard layout helpers ------------------------------------------
+    def open_keyboard_settings(self) -> None:
+        if not self.device:
+            self._set_status(self.strings["mirror_keyboard_no_device"])
+            return
+        self.adb.run_shell(
+            self.device,
+            "am", "start", "-a", "android.settings.HARD_KEYBOARD_SETTINGS",
+            callback=lambda _out: self._set_status(
+                self.strings["mirror_keyboard_settings_opened"]
+            ),
+            error_callback=lambda msg: self._set_status(
+                self.strings["mirror_keyboard_settings_failed"].format(msg)
+            ),
+        )
+
+    def switch_keyboard_layout(self) -> None:
+        if not self.device:
+            self._set_status(self.strings["mirror_keyboard_no_device"])
+            return
+        self.adb.run_shell(
+            self.device,
+            "input", "keycombination", "113", "62",
+            callback=lambda _out: self._set_status(
+                self.strings["mirror_keyboard_switch_ok"]
+            ),
+            error_callback=lambda msg: self._set_status(
+                self.strings["mirror_keyboard_switch_failed"].format(msg)
+            ),
+        )
 
     # -- starting / stopping ----------------------------------------------
     def start_mirroring(self) -> None:
@@ -307,8 +374,9 @@ class MirrorPanel(QFrame):
         self._stop_requested = True
         if session is not None:
             if session.isRunning():
-                session.stop()
-                session.wait(1500)
+                stopped = session.stop_and_wait()
+                if not stopped:
+                    session.detach()
             if not session.isRunning():
                 session.deleteLater()
         self._update_buttons()

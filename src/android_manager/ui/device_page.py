@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import (
 )
 
 from ..core.adb_controller import AdbController
+from .camera_panel import CameraPanel
 from .mirror_panel import MirrorPanel
 
 
@@ -100,6 +101,10 @@ class DevicePage(QWidget):
         self.mirror_panel.status.connect(self.status.emit)
         root.addWidget(self.mirror_panel)
 
+        self.camera_panel = CameraPanel(self.adb, self.strings, self)
+        self.camera_panel.status.connect(self.status.emit)
+        root.addWidget(self.camera_panel)
+
         cards_row = QHBoxLayout()
         cards_row.setSpacing(12)
         self.cards: Dict[str, ModeCard] = {}
@@ -120,6 +125,7 @@ class DevicePage(QWidget):
         self.title_label.setText(info or self.strings["device_card_unknown"])
         self.subtitle_label.setText(serial)
         self.mirror_panel.set_device(serial, info or serial)
+        self.camera_panel.set_device(serial, info or serial)
 
     def update_language(self, strings: dict) -> None:
         self.strings = strings
@@ -132,6 +138,7 @@ class DevicePage(QWidget):
             strings["hub_files_title"], strings["hub_files_desc"]
         )
         self.mirror_panel.update_language(strings)
+        self.camera_panel.update_language(strings)
         if self.serial:
             self.title_label.setText(
                 self._device_info or strings["device_card_unknown"]
@@ -140,8 +147,10 @@ class DevicePage(QWidget):
             self.title_label.setText(strings["device_card_unknown"])
 
     def on_leave(self) -> None:
-        """Stop mirroring when leaving this device (devices list, exit)."""
+        """Stop mirroring/camera when leaving this device (devices list, exit)."""
         self.mirror_panel.on_leave()
+        self.camera_panel.on_leave()
 
     def shutdown(self) -> None:
         self.mirror_panel.shutdown()
+        self.camera_panel.shutdown()

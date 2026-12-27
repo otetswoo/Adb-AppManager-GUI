@@ -22,6 +22,13 @@ def test_mirror_panel_options_and_command_preview(qapp, monkeypatch):
         assert "--serial=emulator-5554" in preview
         assert "--video-bit-rate=8M" in preview
         assert "--max-size=1080" in preview
+        assert "--keyboard=uhid" in preview
+
+        panel.keyboard_combo.setCurrentIndex(panel.keyboard_combo.findData("sdk"))
+        preview = panel.command_preview()
+        assert "--keyboard=sdk" in preview
+        assert "--prefer-text" in preview
+        panel.keyboard_combo.setCurrentIndex(panel.keyboard_combo.findData("uhid"))
 
         assert panel.options_frame.isHidden()
         assert not panel.show_btn.isHidden()
@@ -75,6 +82,38 @@ def test_mirror_panel_scrcpy_missing_disables_show(qapp, monkeypatch):
         panel.close()
 
 
+def test_mirror_panel_keyboard_layout_actions(qapp, monkeypatch):
+    panel = _panel(monkeypatch)
+    calls = []
+
+    def fake_run_shell(device, *args, timeout=30, callback=None, error_callback=None):
+        calls.append((device, args))
+        if callback is not None:
+            callback("")
+
+    monkeypatch.setattr(panel.adb, "run_shell", fake_run_shell)
+    try:
+        panel.keyboard_settings_btn.click()
+        assert calls[-1] == (
+            "emulator-5554",
+            ("am", "start", "-a", "android.settings.HARD_KEYBOARD_SETTINGS"),
+        )
+        assert panel.status_label.text() == get_strings("en")[
+            "mirror_keyboard_settings_opened"
+        ]
+
+        panel.switch_layout_btn.click()
+        assert calls[-1] == (
+            "emulator-5554",
+            ("input", "keycombination", "113", "62"),
+        )
+        assert panel.status_label.text() == get_strings("en")[
+            "mirror_keyboard_switch_ok"
+        ]
+    finally:
+        panel.close()
+
+
 class _FakeSession(QObject):
     started_session = pyqtSignal()
     failed = pyqtSignal(str)
@@ -95,8 +134,15 @@ class _FakeSession(QObject):
     def isRunning(self):
         return self.running and not self.stopped
 
-    def stop(self):
+    def stop(self, force=False):
         self.stopped = True
+
+    def stop_and_wait(self, timeout_ms=1500, kill_timeout_ms=1000):
+        self.stop()
+        return True
+
+    def detach(self):
+        pass
 
     def wait(self, timeout_ms=0):
         return True

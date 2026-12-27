@@ -1,6 +1,7 @@
 """Apps management page: package list, filters, details and batch actions."""
 
 import os
+from datetime import datetime
 from typing import List, Optional
 
 from PyQt5.QtCore import Qt, pyqtSignal
@@ -22,12 +23,13 @@ from PyQt5.QtWidgets import (
 
 from ..core.adb_controller import AdbController, PackageInfo, build_package_list
 from ..core.adb_parser import parse_packages_with_paths
+from ..core.app_export import export_package_list
 from ..core.apk_labels import (
     LabelWorker,
     cache_key,
     load_label_cache,
 )
-from ..data.uad_loader import UADLoader
+from ..data.uad_loader import UADLoader, UADUpdateWorker
 from ..utils.constants import THEME_DARK, TYPE_SYSTEM
 from ..utils.themes import THEMES
 from .batch_dialog import BatchInputDialog
@@ -66,6 +68,7 @@ class AppsPage(QWidget):
         self.language = "ru"
         self._label_worker = None
         self._label_generation = 0
+        self._uad_worker = None
         self._theme = THEMES[THEME_DARK]
         self._build_ui()
 
@@ -92,6 +95,11 @@ class AppsPage(QWidget):
         self.device_label.setObjectName("dimLabel")
         header.addWidget(self.device_label)
         header.addStretch(1)
+        self.uad_update_btn = QPushButton(s["btn_update_uad"])
+        self.uad_update_btn.setObjectName("ghostButton")
+        self.uad_update_btn.setToolTip(s["btn_update_uad_tip"])
+        self.uad_update_btn.clicked.connect(self._update_uad_database)
+        header.addWidget(self.uad_update_btn)
         root.addWidget(self.header_bar)
 
         self.tabs_bar = QWidget()
@@ -144,6 +152,9 @@ class AppsPage(QWidget):
         self.export_btn = QPushButton(s["btn_export_apk"])
         self.export_btn.clicked.connect(self._export_apk)
         actions.addWidget(self.export_btn)
+        self.export_list_btn = QPushButton(s["btn_export_list"])
+        self.export_list_btn.clicked.connect(self._export_package_list)
+        actions.addWidget(self.export_list_btn)
         self.batch_btn = QPushButton(s["batch_btn"])
         self.batch_btn.setToolTip(s["batch_btn_tip"])
         self.batch_btn.clicked.connect(self._open_batch_dialog)
@@ -221,8 +232,15 @@ class AppsPage(QWidget):
         self.package_table.update_language(strings)
         self.info_panel.update_language(strings)
         self.refresh_btn.setText(strings["btn_refresh_apps"])
+        self.uad_update_btn.setToolTip(strings["btn_update_uad_tip"])
+        self.uad_update_btn.setText(
+            strings["uad_updating"]
+            if self._uad_worker is not None
+            else strings["btn_update_uad"]
+        )
         self.install_btn.setText(strings["btn_install_apk"])
         self.export_btn.setText(strings["btn_export_apk"])
+        self.export_list_btn.setText(strings["btn_export_list"])
         self.batch_btn.setText(strings["batch_btn"])
         self.batch_btn.setToolTip(strings["batch_btn_tip"])
         self.installed_tab.setText(strings["apps_tab_installed"])
@@ -493,6 +511,52 @@ class AppsPage(QWidget):
             callback=on_output, error_callback=on_error,
         )
 
+    def _export_package_list(self) -> None:
+        s = self.strings
+        if not self.all_packages:
+            self.status.emit(s["export_list_empty"])
+            return
+        serial = self.device or "device"
+        safe_serial = "".join(
+            ch if ch.isalnum() or ch in "._-" else "_" for ch in serial
+        )
+        stamp = datetime.now().strftime("%Y%m%d-%H%M")
+        default_name = f"apps-{safe_serial}-{stamp}.md"
+        file_path, selected_filter = QFileDialog.getSaveFileName(
+            self,
+            s["export_list_dialog_title"],
+            default_name,
+            s["export_list_filter"],
+        )
+        if not file_path:
+            return
+        if not os.path.splitext(file_path)[1]:
+            chosen = selected_filter.lower()
+            if "json" in chosen:
+                file_path += ".json"
+            elif "csv" in chosen:
+                file_path += ".csv"
+            elif "txt" in chosen:
+                file_path += ".txt"
+            else:
+                file_path += ".md"
+        try:
+            export_package_list(
+                file_path,
+                self.all_packages,
+                uad_loader=self.uad_loader,
+                serial=self.device,
+                device_info=self._device_info,
+            )
+        except Exception as exc:
+            text = s["export_list_err"].format(exc)
+            self.status.emit(text)
+            QMessageBox.critical(self, s["btn_export_list"], text)
+            return
+        text = s["export_list_ok"].format(file_path)
+        self.status.emit(text)
+        QMessageBox.information(self, s["btn_export_list"], text)
+
     # -- batch actions ----------------------------------------------------
     def _run_batch(self, action: str) -> None:
         s = self.strings
@@ -570,9 +634,49 @@ class AppsPage(QWidget):
             )
         self.load_packages()
 
+    # -- UAD database update ----------------------------------------------
+    def _update_uad_database(self) -> None:
+        if self._uad_worker is not None:
+            return
+        s = self.strings
+        self.uad_update_btn.setEnabled(False)
+        self.uad_update_btn.setText(s["uad_updating"])
+        self.status.emit(s["uad_updating"])
+        worker = UADUpdateWorker(self.uad_loader, parent=self)
+        self._uad_worker = worker
+        worker.succeeded.connect(self._on_uad_update_succeeded)
+        worker.failed.connect(self._on_uad_update_failed)
+        worker.finished.connect(self._on_uad_update_finished)
+        worker.start()
+
+    def _on_uad_update_succeeded(self, count: int) -> None:
+        s = self.strings
+        text = s["uad_updated"].format(count)
+        self.status.emit(text)
+        selected = self.package_table.get_selected_package()
+        if selected:
+            self._show_package_info(selected)
+        QMessageBox.information(self, s["btn_update_uad"], text)
+
+    def _on_uad_update_failed(self, message: str) -> None:
+        s = self.strings
+        text = s["uad_update_failed"].format(message)
+        self.status.emit(text)
+        QMessageBox.warning(self, s["btn_update_uad"], text)
+
+    def _on_uad_update_finished(self) -> None:
+        worker = self._uad_worker
+        self._uad_worker = None
+        self.uad_update_btn.setEnabled(True)
+        self.uad_update_btn.setText(self.strings["btn_update_uad"])
+        if worker is not None:
+            worker.deleteLater()
+
     # -- lifecycle --------------------------------------------------------
     def shutdown(self) -> None:
         self._stop_label_worker()
         if self._batch_worker is not None and self._batch_worker.isRunning():
             self._batch_worker.cancel()
+        if self._uad_worker is not None and self._uad_worker.isRunning():
+            self._uad_worker.wait(2000)
         self.recommended_page.shutdown()

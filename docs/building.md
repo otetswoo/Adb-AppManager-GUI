@@ -61,7 +61,7 @@ Requirements: `dpkg-deb`. Run:
 bash scripts/build_deb.sh
 ```
 
-Result: `adb-appmanager-gui_0.8.0_all.deb`. The application is installed to `/opt/adb-appmanager-gui`, with `/usr/bin/adb-appmanager`, a desktop entry and a 256×256 icon.
+Result: `releases/adb-appmanager-gui_0.9.0_all.deb`. Final packages are written to `releases/`, intermediate build files to `build/`. The application is installed to `/opt/adb-appmanager-gui`, with `/usr/bin/adb-appmanager`, a desktop entry and a 256×256 icon.
 
 ### RPM
 
@@ -71,7 +71,7 @@ Requirements: `rpmbuild`. Run:
 bash scripts/build_rpm.sh
 ```
 
-Result: `adb-appmanager-gui-0.8.0-1.noarch.rpm`.
+Result: `releases/adb-appmanager-gui-0.9.0-1.noarch.rpm`.
 
 ### Both
 
@@ -87,4 +87,4 @@ The script checks for `python3`, `dpkg-deb` and `rpmbuild`, then runs both build
 
 ## Data files
 
-`uad_lists.json` lives in the repository root. `UADLoader` looks for it next to its module, in the package root (installed layout), in the repository root, in `data/` relative to the working directory, and in `~/.local/share/android-manager/`.
+`uad_lists.json` lives in the repository root. The **Update UAD database** button on the Applications page downloads the latest list from the UAD upstream source and saves it to `~/.local/share/android-manager/uad_lists.json` (or `$XDG_DATA_HOME/android-manager/uad_lists.json`) without replacing the bundled file. `UADLoader` checks the user copy first, then next to its module, in the package root (installed layout), in the repository root and in `data/` relative to the working directory. If the downloaded file is invalid, the previous database stays in use.

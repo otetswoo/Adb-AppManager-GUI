@@ -120,6 +120,8 @@ class DevicesPage(QWidget):
         self._cards: Dict[str, DeviceCard] = {}
         self._info: Dict[str, str] = {}
         self._props: Dict[str, dict] = {}
+        self._discovered: List[str] = []
+        self._discovering = False
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -159,10 +161,32 @@ class DevicesPage(QWidget):
         self.wifi_input.setPlaceholderText(s["wifi_connect_ph"])
         self.wifi_input.returnPressed.connect(self._connect_wifi)
         wifi_layout.addWidget(self.wifi_input, 1)
+        self.discover_btn = QPushButton(s["btn_discover_devices"])
+        self.discover_btn.setObjectName("ghostButton")
+        self.discover_btn.setToolTip(s["discover_tip"])
+        self.discover_btn.clicked.connect(self._discover_wifi)
+        wifi_layout.addWidget(self.discover_btn)
         self.connect_btn = QPushButton(s["btn_connect"])
         self.connect_btn.clicked.connect(self._connect_wifi)
         wifi_layout.addWidget(self.connect_btn)
         root.addWidget(self.wifi_bar)
+
+        self.discovered_frame = QFrame()
+        self.discovered_frame.setObjectName("infoPanel")
+        self.discovered_frame.setVisible(False)
+        discovered_layout = QVBoxLayout(self.discovered_frame)
+        discovered_layout.setContentsMargins(14, 10, 14, 10)
+        discovered_layout.setSpacing(6)
+        self.discovered_label = QLabel(s["discover_title"])
+        self.discovered_label.setObjectName("sectionTitle")
+        discovered_layout.addWidget(self.discovered_label)
+        self.discovered_list = QWidget()
+        self.discovered_list.setStyleSheet("background: transparent;")
+        self.discovered_layout = QVBoxLayout(self.discovered_list)
+        self.discovered_layout.setContentsMargins(0, 0, 0, 0)
+        self.discovered_layout.setSpacing(6)
+        discovered_layout.addWidget(self.discovered_list)
+        root.addWidget(self.discovered_frame)
 
         self.scroll_area = QScrollArea()
         self.scroll_area.setWidgetResizable(True)
@@ -292,6 +316,64 @@ class DevicesPage(QWidget):
             return
         self.scroll_area.setVisible(True)
 
+    # -- Wi-Fi discovery --------------------------------------------------
+    def _discover_wifi(self) -> None:
+        s = self.strings
+        if not self.adb.adb_available():
+            self.status.emit(s["err_adb_missing"])
+            return
+        if self._discovering:
+            return
+        self._discovering = True
+        self.discover_btn.setEnabled(False)
+        self._discovered = []
+        self._rebuild_discovered()
+        self.busy.emit(True)
+        self.status.emit(s["discover_scanning"])
+        self.adb.discover_wifi_devices(
+            callback=self._on_discovered,
+            error_callback=self._on_discover_error,
+        )
+
+    def _on_discovered(self, addresses: list) -> None:
+        self._discovering = False
+        self.discover_btn.setEnabled(True)
+        self.busy.emit(False)
+        self._discovered = list(addresses or [])
+        self._rebuild_discovered()
+        if self._discovered:
+            self.status.emit(self.strings["discover_found"].format(len(self._discovered)))
+        else:
+            self.status.emit(self.strings["discover_none"])
+
+    def _on_discover_error(self, message: str) -> None:
+        self._discovering = False
+        self.discover_btn.setEnabled(True)
+        self.busy.emit(False)
+        self.status.emit(self.strings["discover_failed"].format(message))
+
+    def _rebuild_discovered(self) -> None:
+        while self.discovered_layout.count():
+            item = self.discovered_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+        if not self._discovered:
+            self.discovered_frame.setVisible(False)
+            return
+        for address in self._discovered:
+            button = QPushButton(address)
+            button.setCursor(Qt.PointingHandCursor)
+            button.clicked.connect(
+                lambda _checked=False, addr=address: self._connect_discovered(addr)
+            )
+            self.discovered_layout.addWidget(button)
+        self.discovered_frame.setVisible(True)
+
+    def _connect_discovered(self, address: str) -> None:
+        self.wifi_input.setText(address)
+        self._connect_wifi()
+
     # -- Wi-Fi connect ----------------------------------------------------
     def _connect_wifi(self) -> None:
         s = self.strings
@@ -313,6 +395,8 @@ class DevicesPage(QWidget):
         if "connected to" in lowered or "already connected" in lowered:
             self.status.emit(self.strings["wifi_connect_ok"].format(address))
             self.wifi_input.clear()
+            self._discovered = []
+            self._rebuild_discovered()
             self.refresh()
         else:
             self.status.emit(self.strings["wifi_connect_fail"].format(output or address))
@@ -329,6 +413,9 @@ class DevicesPage(QWidget):
         self.refresh_btn.setText(strings["btn_refresh_devices"])
         self.wifi_label.setText(strings["wifi_label"])
         self.wifi_input.setPlaceholderText(strings["wifi_connect_ph"])
+        self.discover_btn.setText(strings["btn_discover_devices"])
+        self.discover_btn.setToolTip(strings["discover_tip"])
+        self.discovered_label.setText(strings["discover_title"])
         self.connect_btn.setText(strings["btn_connect"])
         self.empty_title.setText(strings["no_devices_title"])
         self.empty_hint.setText(strings["no_devices_hint"])

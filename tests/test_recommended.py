@@ -128,16 +128,21 @@ def test_recommended_page_categories_and_install(qapp, monkeypatch):
         qapp.processEvents()
         assert len(page._buttons) == 10
 
+        statuses = []
+        page.status.connect(statuses.append)
+        assert not hasattr(page, "status_label")
+        assert page.progress_bar.isTextVisible() is False
+
         page._on_app_clicked(rec.get_app("urlcheck"))
         worker = _FakeWorker.instances[-1]
         assert worker.started is True
         assert worker.serial == "dev-1"
         worker.stage.emit("download")
-        assert "Downloading" in page.status_label.text()
+        assert "Downloading" in statuses[-1]
         worker.progress.emit(50, 100)
-        assert "50%" in page.status_label.text()
+        assert "50%" in statuses[-1]
         worker.succeeded.emit("URLCheck-3.5.apk")
-        assert "Installed" in page.status_label.text()
+        assert "Installed" in statuses[-1]
         assert info_messages
         worker.finished.emit()
         assert page._worker is None
@@ -146,7 +151,7 @@ def test_recommended_page_categories_and_install(qapp, monkeypatch):
         page._on_app_clicked(rec.get_app("stepsy"))
         worker2 = _FakeWorker.instances[-1]
         worker2.failed.emit("network error")
-        assert "Failed to install" in page.status_label.text()
+        assert "Failed to install" in statuses[-1]
         assert warning_messages
         worker2.finished.emit()
         assert page._worker is None

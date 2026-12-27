@@ -41,9 +41,16 @@ Install Android platform tools: `sudo apt-get install android-tools` on ALT Linu
 - Labels are read from APK files on the device with the built-in manifest/resources parser; on-device `unzip` is preferred and a partial `dd` read is used as a fallback. If neither works for a package, the name is derived from the package name.
 - Resolved labels are cached in `~/.cache/adb-app-manager/labels.json`; delete this file to force reloading. Labels load in the background — the status bar shows progress.
 
+## Webcam does not appear in a virtual camera
+
+- Check that the installed scrcpy supports `--v4l2-sink`: `scrcpy --help | grep v4l2`. If the option is missing, install a newer scrcpy build.
+- Load the v4l2loopback module: `sudo modprobe v4l2loopback exclusive_caps=1 video_nr=2 card_label="Android Camera"`. After loading, `/dev/video2` (or another number) should appear — enter it in the **Device** field of the **Webcam** panel.
+- If the `v4l2loopback` package is missing, install it for the running kernel; with Secure Boot enabled the module may need to be signed.
+- Camera preview and file recording work without v4l2loopback. Device audio capture usually requires Android 11+; if it fails, scrcpy continues with video only.
+
 ## UAD descriptions are missing
 
-`uad_lists.json` may not be found, or the package may be absent from the list. The loader checks the module directory, the package root, the repository root, `data/` in the working directory and `~/.local/share/android-manager/uad_lists.json`. See [building.md](building.md#data-files) for details.
+`uad_lists.json` may not be found, or the package may be absent from the list. Press **Update UAD database** on the Applications page to download the latest list from its upstream source (an Internet connection is required). The loader checks `~/.local/share/android-manager/uad_lists.json`, the module directory, the package root, the repository root and `data/` in the working directory. See [building.md](building.md#data-files) for details.
 
 ## Settings look wrong after an update
 

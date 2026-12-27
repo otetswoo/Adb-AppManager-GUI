@@ -61,7 +61,7 @@ UI-тесты идут без экрана через платформенный
 bash scripts/build_deb.sh
 ```
 
-Результат: `adb-appmanager-gui_0.8.0_all.deb`. Приложение ставится в `/opt/adb-appmanager-gui`, добавляются `/usr/bin/adb-appmanager`, запись в меню и значок 256×256.
+Результат: `releases/adb-appmanager-gui_0.9.0_all.deb`. Готовые пакеты сохраняются в каталог `releases/`, промежуточные файлы сборки — в `build/`. Приложение ставится в `/opt/adb-appmanager-gui`, добавляются `/usr/bin/adb-appmanager`, запись в меню и значок 256×256.
 
 ### RPM
 
@@ -71,7 +71,7 @@ bash scripts/build_deb.sh
 bash scripts/build_rpm.sh
 ```
 
-Результат: `adb-appmanager-gui-0.8.0-1.noarch.rpm`.
+Результат: `releases/adb-appmanager-gui-0.9.0-1.noarch.rpm`.
 
 ### Оба пакета
 
@@ -87,4 +87,4 @@ bash scripts/build_all.sh
 
 ## Файлы данных
 
-`uad_lists.json` лежит в корне репозитория. `UADLoader` ищет его рядом с модулем, в корне пакета (установленная раскладка), в корне репозитория, в `data/` относительно рабочего каталога и в `~/.local/share/android-manager/`.
+`uad_lists.json` лежит в корне репозитория. Кнопка **«Обновить базу UAD»** на странице «Приложения» скачивает актуальный список из первоисточника UAD и сохраняет его в `~/.local/share/android-manager/uad_lists.json` (или в `$XDG_DATA_HOME/android-manager/uad_lists.json`), не заменяя встроенный файл. `UADLoader` ищет список в таком порядке: пользовательская копия, каталог модуля, корень пакета (установленная раскладка), корень репозитория, `data/` относительно рабочего каталога. Если скачанный файл повреждён, старая база остаётся в работе.

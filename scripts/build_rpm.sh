@@ -2,10 +2,12 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="0.8.0"
+VERSION="0.9.0"
 RELEASE="1"
 
-PROJECT_DIR="$(pwd)"
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "${PROJECT_DIR}"
+RELEASES_DIR="${PROJECT_DIR}/releases"
 BUILD_DIR="${PROJECT_DIR}/build/rpm"
 RPM_BUILD_DIR="${BUILD_DIR}/rpmbuild"
 STAGE_DIR="${RPM_BUILD_DIR}/SOURCES/${APP_NAME}-${VERSION}"
@@ -15,7 +17,7 @@ echo "Building ${APP_NAME} .rpm package..."
 # Clean and create directories
 rm -rf "${BUILD_DIR}"
 mkdir -p "${RPM_BUILD_DIR}"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
-mkdir -p "${STAGE_DIR}"
+mkdir -p "${STAGE_DIR}" "${RELEASES_DIR}"
 
 # Stage source files for rpmbuild
 echo "Staging source files..."
@@ -128,8 +130,8 @@ EOF
 rpmbuild -bb --define "_topdir ${RPM_BUILD_DIR}" "${RPM_BUILD_DIR}/SPECS/${APP_NAME}.spec"
 
 # Copy result
-cp "${RPM_BUILD_DIR}/RPMS/noarch/"*.rpm . 2>/dev/null || \
-cp "${RPM_BUILD_DIR}/RPMS/x86_64/"*.rpm . 2>/dev/null || true
+cp "${RPM_BUILD_DIR}/RPMS/noarch/"*.rpm "${RELEASES_DIR}/" 2>/dev/null || \
+cp "${RPM_BUILD_DIR}/RPMS/x86_64/"*.rpm "${RELEASES_DIR}/" 2>/dev/null || true
 
 echo "✅ Package created:"
-ls -lh *.rpm 2>/dev/null || echo "⚠ RPM build may have failed, check output above"
+ls -lh "${RELEASES_DIR}"/*.rpm 2>/dev/null || echo "⚠ RPM build may have failed, check output above"

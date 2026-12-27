@@ -3,6 +3,9 @@
 
 set -e
 
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "${PROJECT_DIR}"
+
 echo "Building all packages for Android App Manager..."
 echo "================================================"
 
@@ -62,10 +65,10 @@ echo ""
 echo "================================================"
 echo "Build complete!"
 echo ""
-echo "Packages created:"
-echo "  adb-appmanager-gui_0.8.0_all.deb"
-echo "  adb-appmanager-gui-0.8.0-1.noarch.rpm"
+echo "Packages created in releases/:"
+echo "  releases/adb-appmanager-gui_0.9.0_all.deb"
+echo "  releases/adb-appmanager-gui-0.9.0-1.noarch.rpm"
 echo ""
 echo "Installation:"
-echo "  Debian/Ubuntu: sudo dpkg -i adb-appmanager-gui_0.8.0_all.deb"
-echo "  Fedora/RHEL:   sudo rpm -i adb-appmanager-gui-0.8.0-1.noarch.rpm"
+echo "  Debian/Ubuntu: sudo dpkg -i releases/adb-appmanager-gui_0.9.0_all.deb"
+echo "  Fedora/RHEL:   sudo rpm -i releases/adb-appmanager-gui-0.9.0-1.noarch.rpm"

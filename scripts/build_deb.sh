@@ -2,11 +2,14 @@
 set -e
 
 APP_NAME="adb-appmanager-gui"
-VERSION="0.8.0"
+VERSION="0.9.0"
 MAINTAINER="otetswoo"
 DESCRIPTION="GUI Android application manager using ADB"
 
-BUILD_DIR="build/deb"
+PROJECT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "${PROJECT_DIR}"
+RELEASES_DIR="${PROJECT_DIR}/releases"
+BUILD_DIR="${PROJECT_DIR}/build/deb"
 DEB_DIR="${BUILD_DIR}/${APP_NAME}_${VERSION}"
 INSTALL_DIR="${DEB_DIR}/opt/${APP_NAME}"
 DEBIAN_DIR="${DEB_DIR}/DEBIAN"
@@ -15,7 +18,7 @@ echo "Building ${APP_NAME} .deb package..."
 
 # Clean and create directories
 rm -rf "${BUILD_DIR}"
-mkdir -p "${INSTALL_DIR}" "${DEBIAN_DIR}"
+mkdir -p "${INSTALL_DIR}" "${DEBIAN_DIR}" "${RELEASES_DIR}"
 mkdir -p "${DEB_DIR}/usr/bin"
 mkdir -p "${DEB_DIR}/usr/share/applications"
 mkdir -p "${DEB_DIR}/usr/share/icons/hicolor/256x256/apps"
@@ -107,7 +110,8 @@ EOF
 chmod +x "${DEBIAN_DIR}/postinst"
 
 # Build
-dpkg-deb --build "${DEB_DIR}" "${APP_NAME}_${VERSION}_all.deb"
+DEB_FILE="${RELEASES_DIR}/${APP_NAME}_${VERSION}_all.deb"
+dpkg-deb --build "${DEB_DIR}" "${DEB_FILE}"
 
-echo "✅ Package created: ${APP_NAME}_${VERSION}_all.deb"
-ls -lh *.deb
+echo "✅ Package created: releases/${APP_NAME}_${VERSION}_all.deb"
+ls -lh "${RELEASES_DIR}"/*.deb

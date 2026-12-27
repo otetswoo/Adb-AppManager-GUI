@@ -66,6 +66,7 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 **📱 Devices**
 - Home screen shows cards for devices connected over USB or already paired via `adb connect`: brand, model, Android version, serial number and a USB or Wi-Fi badge.
 - **Refresh** rescans devices; a Wi-Fi bar on the same screen connects to a device with `adb connect` right from the application.
+- **Find in network** discovers Wi-Fi ADB devices via mDNS (Android 11+ wireless debugging) and by scanning the local `/24` subnet on port `5555`, then connects to the selected address with one click; manual IP entry remains available.
 
 **🧩 Application list**
 - Columns: application name (read from the APK manifest (AndroidManifest.xml) and resources on the device, cached in `~/.cache/adb-app-manager/labels.json`), package name, status icon (green check — enabled, red minus — disabled) and type icon (chip — system, person — user); both icons show tooltips on hover.
@@ -84,6 +85,7 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 **📦 APK files**
 - Install an APK on the selected device (`adb install -r`).
 - Export the base APK of a selected package to a local file.
+- Export the app list as Markdown, JSON or CSV with labels, paths and UAD details — for AI analysis or external tools.
 
 **📁 Files**
 - Browse device storage over ADB: path bar with **Up**, quick roots (`/sdcard`, `/storage/emulated/0`, `/sdcard/Download`, `/sdcard/DCIM`, `/sdcard/Pictures`, `/`), current path and refresh; double-click folders to open them.
@@ -97,13 +99,21 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 - Options are collapsed by default: turn the phone screen off, keep the device awake, audio playback, show touches, auto quality by connection (USB: 8M / 1080p, Wi-Fi: 2M / 720p; enabled by default), video bitrate and max size. Changes apply to the next start; options are disabled while mirroring is running.
 - Mirroring works in a normal Wayland or X11 session — no `xdotool`, `wmctrl` or X11 plugin is required.
 - Keyboard and mouse control work in the scrcpy window, as in the author's standalone scripts.
+- UHID/SDK keyboard mode selection, buttons to open Android physical keyboard settings and switch the device layout (Ctrl+Space).
+
+**📷 Webcam**
+- The **Webcam** panel on the device page uses the phone camera through scrcpy: preview in a separate window, back/front camera choice, resolution and frame rate.
+- Audio capture with a selectable source (device microphone or device audio), a separate **Play on PC** checkbox and optional recording with or without audio.
+- Virtual Linux webcam output via `v4l2loopback` (`--v4l2-sink`) when scrcpy supports it and the `v4l2loopback` module is loaded.
 
 **🗂️ Universal Android Debloater data**
 - The details panel shows the UAD list, removal recommendation and description for known packages.
+- The **Update UAD database** button downloads the latest list from the upstream UAD source into the user data directory and reloads package details without restarting.
 
 **💻 Platform**
 - Linux (X11 or Wayland session), Python 3.10+, PyQt5, `adb`, `scrcpy`; packages and `instal.sh` install `scrcpy` automatically.
 - No configuration files to edit: theme and language are stored via QSettings (`~/.config/otetswoo/adb-app-manager.conf`).
+- The main window uses a custom frameless Adwaita-style frame with a draggable header, window controls and edge resizing.
 
 ## Screenshots
 

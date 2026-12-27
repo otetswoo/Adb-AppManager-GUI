@@ -21,6 +21,7 @@ from .adb_parser import (
     parse_getprop,
     parse_packages_with_paths,
 )
+from .device_discovery import DeviceDiscoveryWorker
 from ..utils.constants import (
     PM_USER_ID,
     STATUS_DISABLED,
@@ -498,11 +499,31 @@ class AdbController(QObject):
         command = self.get_adb_command("connect", address)
         return self._run(command, timeout=15, callback=callback, error_callback=error_callback)
 
+    def discover_wifi_devices(
+        self,
+        callback: Optional[Callable[[list], None]] = None,
+        error_callback: Optional[Callable[[str], None]] = None,
+    ) -> DeviceDiscoveryWorker:
+        """Search for Wi-Fi ADB devices via mDNS and a local subnet scan."""
+        worker = DeviceDiscoveryWorker()
+        self._callbacks[id(worker)] = (callback, error_callback)
+        worker.discovered.connect(self._on_discovery_results)
+        worker.failed.connect(self._on_worker_failed)
+        self._start_worker(worker)
+        return worker
+
+    @pyqtSlot(list)
+    def _on_discovery_results(self, addresses: list) -> None:
+        worker = self.sender()
+        callback = self._callbacks.get(id(worker), (None, None))[0]
+        if callback is not None:
+            callback(addresses)
+
     def cleanup(self) -> None:
         """Stop and release all running workers."""
         for worker in list(self.workers):
             if worker.isRunning():
-                if isinstance(worker, AdbBatchWorker):
+                if isinstance(worker, (AdbBatchWorker, DeviceDiscoveryWorker)):
                     worker.cancel()
                 worker.quit()
                 worker.wait(2000)
