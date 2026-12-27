@@ -9,7 +9,6 @@ from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QColor
 from PyQt5.QtWidgets import (
     QAbstractItemView,
-    QComboBox,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -138,16 +137,29 @@ class FilesPage(QWidget):
         self.table.verticalHeader().setVisible(False)
         self.table.verticalHeader().setDefaultSectionSize(34)
         self.table.horizontalHeader().setHighlightSections(False)
-        self.table.horizontalHeader().setSectionResizeMode(self.COL_NAME, QHeaderView.Stretch)
-        self.table.horizontalHeader().setSectionResizeMode(self.COL_KIND, QHeaderView.Fixed)
-        self.table.horizontalHeader().setSectionResizeMode(self.COL_SIZE, QHeaderView.Fixed)
-        self.table.horizontalHeader().setSectionResizeMode(self.COL_MODIFIED, QHeaderView.Fixed)
+        self.table.horizontalHeader().setSectionResizeMode(
+            self.COL_NAME, QHeaderView.Stretch
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            self.COL_KIND, QHeaderView.Fixed
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            self.COL_SIZE, QHeaderView.Fixed
+        )
+        self.table.horizontalHeader().setSectionResizeMode(
+            self.COL_MODIFIED, QHeaderView.Fixed
+        )
         self.table.setColumnWidth(self.COL_KIND, 100)
         self.table.setColumnWidth(self.COL_SIZE, 100)
         self.table.setColumnWidth(self.COL_MODIFIED, 150)
-        self.table.setHorizontalHeaderLabels([
-            s["col_name"], s["col_kind"], s["col_size"], s["col_modified"],
-        ])
+        self.table.setHorizontalHeaderLabels(
+            [
+                s["col_name"],
+                s["col_kind"],
+                s["col_size"],
+                s["col_modified"],
+            ]
+        )
         self.table.itemDoubleClicked.connect(self._on_item_double_clicked)
         self.table.itemSelectionChanged.connect(self._update_buttons)
         root.addWidget(self.table, 1)
@@ -209,10 +221,14 @@ class FilesPage(QWidget):
         self.mkdir_btn.setText(strings["btn_mkdir"])
         self.rename_btn.setText(strings["btn_rename"])
         self.delete_btn.setText(strings["btn_delete"])
-        self.table.setHorizontalHeaderLabels([
-            strings["col_name"], strings["col_kind"],
-            strings["col_size"], strings["col_modified"],
-        ])
+        self.table.setHorizontalHeaderLabels(
+            [
+                strings["col_name"],
+                strings["col_kind"],
+                strings["col_size"],
+                strings["col_modified"],
+            ]
+        )
         if self._entries:
             self._populate()
 
@@ -270,11 +286,13 @@ class FilesPage(QWidget):
         best_len = -1
         for index in range(self.roots_combo.count()):
             root = self.roots_combo.itemData(index) or ""
-            if self._path == root or (
-                root != "/" and self._path.startswith(root.rstrip("/") + "/")
-            ) or root == "/":
+            if (
+                self._path == root
+                or (root != "/" and self._path.startswith(root.rstrip("/") + "/"))
+                or root == "/"
+            ):
                 if len(root) > best_len:
-                    best_path, best_index, best_len = root, index, len(root)
+                    best_index, best_len = index, len(root)
         self._syncing_roots = True
         self.roots_combo.setCurrentIndex(best_index if best_index >= 0 else 0)
         self._syncing_roots = False
@@ -293,9 +311,9 @@ class FilesPage(QWidget):
         for row, entry in enumerate(self._entries):
             name_item = QTableWidgetItem(entry.name + ("/" if entry.is_dir else ""))
             name_item.setData(Qt.UserRole, entry)
-            name_item.setForeground(QColor(
-                theme["accent"] if entry.is_dir else theme["text"]
-            ))
+            name_item.setForeground(
+                QColor(theme["accent"] if entry.is_dir else theme["text"])
+            )
             kind_item = QTableWidgetItem(
                 s["kind_dir"] if entry.is_dir else s["kind_file"]
             )
@@ -312,7 +330,9 @@ class FilesPage(QWidget):
         self._update_buttons()
 
     def selected_entries(self) -> List[FileEntry]:
-        rows = sorted({index.row() for index in self.table.selectionModel().selectedRows()})
+        rows = sorted(
+            {index.row() for index in self.table.selectionModel().selectedRows()}
+        )
         result = []
         for row in rows:
             item = self.table.item(row, self.COL_NAME)
@@ -379,9 +399,14 @@ class FilesPage(QWidget):
                 self.open_dir(self._path)
 
             self.files.pull(
-                self.device, entry.path, local_path,
+                self.device,
+                entry.path,
+                local_path,
                 callback=on_done,
-                error_callback=lambda err: (self._set_busy(False), self._show_error(err)),
+                error_callback=lambda err: (
+                    self._set_busy(False),
+                    self._show_error(err),
+                ),
             )
             return
 
@@ -409,7 +434,9 @@ class FilesPage(QWidget):
         s = self.strings
         if not self.device:
             return
-        name, ok = QInputDialog.getText(self, s["files_mkdir_title"], s["files_mkdir_prompt"])
+        name, ok = QInputDialog.getText(
+            self, s["files_mkdir_title"], s["files_mkdir_prompt"]
+        )
         if not ok:
             return
         name = name.strip()
@@ -424,7 +451,8 @@ class FilesPage(QWidget):
         self._set_busy(True)
         self.status.emit(s["files_loading"])
         self.files.mkdir(
-            self.device, target,
+            self.device,
+            target,
             callback=lambda _out: self._on_simple_done(),
             error_callback=lambda err: (self._set_busy(False), self._show_error(err)),
         )
@@ -453,7 +481,9 @@ class FilesPage(QWidget):
         self._set_busy(True)
         self.status.emit(s["files_loading"])
         self.files.rename(
-            self.device, entry.path, new_path,
+            self.device,
+            entry.path,
+            new_path,
             callback=lambda _out: self._on_simple_done(),
             error_callback=lambda err: (self._set_busy(False), self._show_error(err)),
         )
@@ -467,7 +497,9 @@ class FilesPage(QWidget):
         shown = entries[:10]
         detail = "\n".join(f"• {entry.name}" for entry in shown)
         if len(entries) > len(shown):
-            detail += "\n" + s["confirm_uninstall_more"].format(len(entries) - len(shown))
+            detail += "\n" + s["confirm_uninstall_more"].format(
+                len(entries) - len(shown)
+            )
         body = s["files_confirm_delete_body"].format(len(entries), detail)
         if any(entry.is_dir for entry in entries):
             body += "\n\n" + s["files_confirm_delete_folders_note"]
@@ -516,7 +548,9 @@ class FilesPage(QWidget):
         self._set_busy(True)
         self.status.emit(s["preview_loading"].format(entry.name))
         self.files.pull(
-            self.device, entry.path, local_path,
+            self.device,
+            entry.path,
+            local_path,
             callback=lambda _out: self._on_preview_ready(local_path, entry),
             error_callback=lambda err: (self._set_busy(False), self._show_error(err)),
         )
@@ -572,7 +606,8 @@ class FilesPage(QWidget):
                 f"• {label}: {msg[:200]}" for label, msg in self._batch_failures[:15]
             )
             QMessageBox.warning(
-                self, s["files_page_title"],
+                self,
+                s["files_page_title"],
                 s["batch_done_failures"].format(n=failed, items=preview),
             )
         self.open_dir(self._path)

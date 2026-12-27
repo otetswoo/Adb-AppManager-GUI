@@ -7,14 +7,12 @@ STRINGS = {
         "app_title": "Android App Manager",
         "app_subtitle": "Управление Android-устройством через ADB",
         "window_title": "Android App Manager",
-
         # Theme / language
         "theme_dark": "Тёмная тема",
         "theme_light": "Светлая тема",
         "lang_auto": "Язык: авто",
         "lang_en": "English",
         "lang_ru": "Русский",
-
         # Generic
         "stat_en": "Включено",
         "stat_dis": "Отключено",
@@ -38,25 +36,42 @@ STRINGS = {
         "batch_running": "Обработка {} из {}: {}",
         "batch_done": "Готово: успешно {}, с ошибками {}",
         "batch_done_failures": "Не удалось обработать {n} пакетов:\n\n{items}",
-
         # Home: devices screen
         "home_title": "Устройства",
-        "home_subtitle": "Выберите устройство, чтобы транслировать экран, управлять приложениями или файлами",
+        "home_subtitle": (
+            "Выберите устройство, чтобы транслировать экран, "
+            "управлять приложениями или файлами"
+        ),
         "home_usb_hint_title": "Подключение устройства",
-        "home_usb_hint": "Включите режим разработчика: в «Настройках» откройте «О телефоне» и 7 раз нажмите на «Номер сборки». Затем в разделе «Для разработчиков» включите «Отладка по USB» и подтвердите запрос на экране телефона.",
+        "home_usb_hint": (
+            "Включите режим разработчика: в «Настройках» откройте «О телефоне» "
+            "и 7 раз нажмите на «Номер сборки». Затем в разделе "
+            "«Для разработчиков» включите «Отладка по USB» и подтвердите запрос "
+            "на экране телефона."
+        ),
         "btn_refresh_devices": "Обновить",
         "wifi_label": "Wi-Fi",
         "wifi_connect_ph": "IP-адрес:порт, например 192.168.1.50:5555",
         "btn_connect": "Подключить",
         "btn_discover_devices": "Найти в сети",
-        "discover_tip": "Ищет устройства с включённой отладкой по Wi-Fi (mDNS) и устройства ADB по TCP/IP на порту 5555 в локальной сети",
+        "discover_tip": (
+            "Ищет устройства с включённой отладкой по Wi-Fi (mDNS) "
+            "и устройства ADB по TCP/IP на порту 5555 в локальной сети"
+        ),
         "discover_scanning": "Поиск устройств в сети…",
         "discover_title": "Найденные устройства",
         "discover_found": "Найдено устройств: {}",
-        "discover_none": "Устройства в сети не найдены. Проверьте подключение к Wi-Fi или введите IP-адрес вручную.",
+        "discover_none": (
+            "Устройства в сети не найдены. Проверьте подключение к Wi-Fi "
+            "или введите IP-адрес вручную."
+        ),
         "discover_failed": "Не удалось выполнить поиск устройств: {}",
         "no_devices_title": "Нет подключённых устройств",
-        "no_devices_hint": "Подключите устройство по USB с включённой отладкой по USB или подключитесь по Wi-Fi. Подтвердите запрос авторизации на экране телефона.",
+        "no_devices_hint": (
+            "Подключите устройство по USB с включённой отладкой по USB "
+            "или подключитесь по Wi-Fi. Подтвердите запрос авторизации "
+            "на экране телефона."
+        ),
         "device_card_unknown": "Android-устройство",
         "badge_usb": "USB",
         "badge_wifi": "Wi-Fi",
@@ -66,25 +81,32 @@ STRINGS = {
         "wifi_connect_fail": "Не удалось подключиться: {}",
         "wifi_connecting": "Подключение к {}…",
         "device_open_hint": "Открыть",
-
         # Device hub screen
         "btn_back_devices": "← Устройства",
         "btn_back_device": "← Меню устройства",
         "hub_subtitle": "Выберите действие",
         "hub_apps_title": "Приложения",
-        "hub_apps_desc": "Список пакетов, поиск и фильтры, включение и отключение, удаление, установка и экспорт APK, пакетные операции.",
+        "hub_apps_desc": (
+            "Список пакетов, поиск и фильтры, включение и отключение, "
+            "удаление, установка и экспорт APK, пакетные операции."
+        ),
         "hub_files_title": "Файлы",
-        "hub_files_desc": "Просмотр файлов устройства, скачивание и загрузка на ПК, создание папок, переименование и удаление.",
+        "hub_files_desc": (
+            "Просмотр файлов устройства, скачивание и загрузка на ПК, "
+            "создание папок, переименование и удаление."
+        ),
         "hub_mirror_title": "Экран устройства",
         "hub_mirror_desc": "Трансляция экрана через scrcpy в отдельном окне.",
         "hub_info_loading": "Чтение сведений об устройстве…",
-
         # Apps page
         "apps_page_title": "Приложения",
         "apps_tab_installed": "Установленные",
         "apps_tab_recommended": "Рекомендуемое",
         "recommended_title": "Рекомендуемое",
-        "recommended_subtitle": "Полезные приложения: нажмите на кнопку, чтобы скачать и установить его на подключённое устройство.",
+        "recommended_subtitle": (
+            "Полезные приложения: нажмите на кнопку, чтобы скачать "
+            "и установить его на подключённое устройство."
+        ),
         "recommended_category_phone": "Смартфон",
         "recommended_category_tv": "TV",
         "recommended_confirm_title": "Установка приложения",
@@ -132,9 +154,16 @@ STRINGS = {
         "btn_disable_n": "Отключить ({})",
         "btn_uninstall_n": "Удалить ({})",
         "batch_btn": "Список пакетов…",
-        "batch_btn_tip": "Вставьте имена пакетов текстом — найденные отметятся в общем списке для отключения или удаления",
+        "batch_btn_tip": (
+            "Вставьте имена пакетов текстом — найденные отметятся "
+            "в общем списке для отключения или удаления"
+        ),
         "batch_title": "Пакеты из текста",
-        "batch_hint": "Вставьте имена пакетов — по одному на строке, через запятую или через пробел. Найденные пакеты будут отмечены в общем списке.",
+        "batch_hint": (
+            "Вставьте имена пакетов — по одному на строке, через запятую "
+            "или через пробел. Найденные пакеты будут отмечены "
+            "в общем списке."
+        ),
         "batch_placeholder": "com.example.app\ncom.vendor.service",
         "batch_summary": "Найдено на устройстве: {} · не найдено: {}",
         "batch_unknown": "Не найдено: {}",
@@ -164,8 +193,10 @@ STRINGS = {
         "confirm_uninstall_title": "Удаление приложений",
         "confirm_uninstall_body": "Удалить выбранные пакеты ({})?\n\n{}",
         "confirm_uninstall_more": "…и ещё {}",
-        "confirm_sys": "Среди выбранных есть системные приложения. Это может нарушить работу устройства. Продолжить?",
-
+        "confirm_sys": (
+            "Среди выбранных есть системные приложения. Это может нарушить "
+            "работу устройства. Продолжить?"
+        ),
         # Files page
         "files_page_title": "Файлы",
         "files_roots_label": "Переход",
@@ -192,7 +223,10 @@ STRINGS = {
         "files_mkdir_prompt": "Имя новой папки:",
         "files_rename_title": "Переименовать",
         "files_rename_prompt": "Новое имя:",
-        "files_invalid_name": "Недопустимое имя: нельзя использовать символ «/», а также имена «.» и «..».",
+        "files_invalid_name": (
+            "Недопустимое имя: нельзя использовать символ «/», "
+            "а также имена «.» и «..»."
+        ),
         "files_name_required": "Введите имя",
         "files_push_title": "Выберите файлы для загрузки",
         "files_push_filter": "Все файлы (*)",
@@ -214,9 +248,11 @@ STRINGS = {
         "preview_text_truncated": "Показан только первый фрагмент файла.",
         "preview_image_error": "Не удалось открыть изображение",
         "preview_media_error": "Не удалось открыть файл встроенным проигрывателем",
-        "preview_no_player": "Встроенный проигрыватель недоступен — откройте файл во внешнем приложении.",
+        "preview_no_player": (
+            "Встроенный проигрыватель недоступен — "
+            "откройте файл во внешнем приложении."
+        ),
         "preview_failed": "Не удалось получить файл для просмотра",
-
         # Screen mirroring
         "mirror_options_title": "Параметры трансляции",
         "mirror_settings_tooltip": "Настройки трансляции",
@@ -232,7 +268,12 @@ STRINGS = {
         "mirror_keyboard_mode_label": "Клавиатура",
         "mirror_keyboard_uhid": "Физическая (UHID)",
         "mirror_keyboard_sdk": "Текстовая (SDK)",
-        "mirror_keyboard_hint": "UHID передаёт физические клавиши: раскладка выбирается на устройстве. Добавьте русскую и английскую раскладки в настройках физической клавиатуры; кнопка «Переключить раскладку» отправляет Ctrl+Space на устройство.",
+        "mirror_keyboard_hint": (
+            "UHID передаёт физические клавиши: раскладка выбирается "
+            "на устройстве. Добавьте русскую и английскую раскладки "
+            "в настройках физической клавиатуры; кнопка «Переключить "
+            "раскладку» отправляет Ctrl+Space на устройство."
+        ),
         "mirror_btn_keyboard_settings": "Настройки клавиатуры",
         "mirror_btn_switch_layout": "Переключить раскладку",
         "mirror_keyboard_settings_opened": "Открыты настройки физической клавиатуры на устройстве",
@@ -246,13 +287,18 @@ STRINGS = {
         "mirror_running_separate": "Трансляция запущена в отдельном окне",
         "mirror_finished": "Трансляция завершена (код {})",
         "mirror_failed": "Ошибка запуска: {}",
-        "mirror_no_scrcpy": "scrcpy не найден. Установите пакет scrcpy, чтобы открыть экран устройства.",
+        "mirror_no_scrcpy": (
+            "scrcpy не найден. Установите пакет scrcpy, "
+            "чтобы открыть экран устройства."
+        ),
         "mirror_stopped": "Трансляция остановлена",
         "mirror_no_device": "Устройство не выбрано",
-
         # Camera / webcam mode
         "hub_camera_title": "Веб-камера",
-        "hub_camera_desc": "Использовать камеру устройства как веб-камеру: предпросмотр, звук, запись и вывод в v4l2loopback.",
+        "hub_camera_desc": (
+            "Использовать камеру устройства как веб-камеру: "
+            "предпросмотр, звук, запись и вывод в v4l2loopback."
+        ),
         "camera_btn_start": "Запустить камеру",
         "camera_btn_stop": "Остановить",
         "camera_options_title": "Параметры камеры",
@@ -269,15 +315,24 @@ STRINGS = {
         "camera_audio_source_mic": "Микрофон устройства",
         "camera_audio_source_output": "Звук устройства",
         "camera_listen_label": "Прослушивать на ПК",
-        "camera_audio_hint": "Захват звука устройства обычно доступен на Android 11+; при ошибке видео продолжит работать без звука.",
+        "camera_audio_hint": (
+            "Захват звука устройства обычно доступен на Android 11+; "
+            "при ошибке видео продолжит работать без звука."
+        ),
         "camera_record_label": "Запись в файл",
         "camera_record_browse": "Обзор…",
         "camera_record_dialog_title": "Сохранить запись камеры",
         "camera_record_filter": "Видео (*.mp4);;Все файлы (*)",
         "camera_v4l2_label": "Виртуальная веб-камера (v4l2loopback)",
         "camera_v4l2_device": "Устройство",
-        "camera_v4l2_hint": "Модуль v4l2loopback не найден. Загрузите его командой: sudo modprobe v4l2loopback exclusive_caps=1 video_nr=2 card_label=\"Android Camera\"",
-        "camera_v4l2_unsupported": "Эта сборка scrcpy не поддерживает вывод в v4l2loopback (--v4l2-sink).",
+        "camera_v4l2_hint": (
+            "Модуль v4l2loopback не найден. Загрузите его командой: "
+            "sudo modprobe v4l2loopback exclusive_caps=1 video_nr=2 "
+            'card_label="Android Camera"'
+        ),
+        "camera_v4l2_unsupported": (
+            "Эта сборка scrcpy не поддерживает вывод " "в v4l2loopback (--v4l2-sink)."
+        ),
         "camera_v4l2_ready": "Виртуальная камера: {}",
         "camera_starting": "Запуск камеры…",
         "camera_running": "Камера запущена. Предпросмотр открыт в отдельном окне.",
@@ -292,14 +347,12 @@ STRINGS = {
         "app_title": "Android App Manager",
         "app_subtitle": "Manage an Android device over ADB",
         "window_title": "Android App Manager",
-
         # Theme / language
         "theme_dark": "Dark theme",
         "theme_light": "Light theme",
         "lang_auto": "Language: auto",
         "lang_en": "English",
         "lang_ru": "Русский",
-
         # Generic
         "stat_en": "Enabled",
         "stat_dis": "Disabled",
@@ -323,25 +376,38 @@ STRINGS = {
         "batch_running": "Processing {} of {}: {}",
         "batch_done": "Done: {} succeeded, {} failed",
         "batch_done_failures": "Failed to process {n} packages:\n\n{items}",
-
         # Home: devices screen
         "home_title": "Devices",
         "home_subtitle": "Pick a device to open its screen, manage apps or browse files",
         "home_usb_hint_title": "Connecting a device",
-        "home_usb_hint": "Enable Developer options: open Settings → About phone and tap “Build number” 7 times. Then open Developer options, turn on USB debugging and confirm the prompt on the phone screen.",
+        "home_usb_hint": (
+            "Enable Developer options: open Settings → About phone and tap "
+            "“Build number” 7 times. Then open Developer options, "
+            "turn on USB debugging and confirm the prompt on the phone screen."
+        ),
         "btn_refresh_devices": "Refresh",
         "wifi_label": "Wi-Fi",
         "wifi_connect_ph": "IP address:port, e.g. 192.168.1.50:5555",
         "btn_connect": "Connect",
         "btn_discover_devices": "Find in network",
-        "discover_tip": "Searches for devices with Wi-Fi debugging enabled (mDNS) and ADB-over-TCP/IP devices on port 5555 in the local network",
+        "discover_tip": (
+            "Searches for devices with Wi-Fi debugging enabled (mDNS) and "
+            "ADB-over-TCP/IP devices on port 5555 in the local network"
+        ),
         "discover_scanning": "Searching for devices on the network…",
         "discover_title": "Discovered devices",
         "discover_found": "Devices found: {}",
-        "discover_none": "No devices found on the network. Check the Wi-Fi connection or enter the IP address manually.",
+        "discover_none": (
+            "No devices found on the network. Check the Wi-Fi connection "
+            "or enter the IP address manually."
+        ),
         "discover_failed": "Device search failed: {}",
         "no_devices_title": "No devices connected",
-        "no_devices_hint": "Connect a device over USB with USB debugging enabled, or connect over Wi-Fi. Confirm the authorization prompt on the phone screen.",
+        "no_devices_hint": (
+            "Connect a device over USB with USB debugging enabled, "
+            "or connect over Wi-Fi. Confirm the authorization prompt "
+            "on the phone screen."
+        ),
         "device_card_unknown": "Android device",
         "badge_usb": "USB",
         "badge_wifi": "Wi-Fi",
@@ -351,25 +417,32 @@ STRINGS = {
         "wifi_connect_fail": "Connection failed: {}",
         "wifi_connecting": "Connecting to {}…",
         "device_open_hint": "Open",
-
         # Device hub screen
         "btn_back_devices": "← All devices",
         "btn_back_device": "← Back to device",
         "hub_subtitle": "Choose what to do",
         "hub_apps_title": "Applications",
-        "hub_apps_desc": "Package list with search and filters, enable/disable, uninstall, install and export APK, batch operations.",
+        "hub_apps_desc": (
+            "Package list with search and filters, enable/disable, "
+            "uninstall, install and export APK, batch operations."
+        ),
         "hub_files_title": "Files",
-        "hub_files_desc": "Browse device storage, download and upload files, create folders, rename and delete items.",
+        "hub_files_desc": (
+            "Browse device storage, download and upload files, "
+            "create folders, rename and delete items."
+        ),
         "hub_mirror_title": "Device screen",
         "hub_mirror_desc": "Mirror the device screen with scrcpy in a separate window.",
         "hub_info_loading": "Reading device details…",
-
         # Apps page
         "apps_page_title": "Applications",
         "apps_tab_installed": "Installed",
         "apps_tab_recommended": "Recommended",
         "recommended_title": "Recommended",
-        "recommended_subtitle": "Useful apps: click a button to download and install it on the connected device.",
+        "recommended_subtitle": (
+            "Useful apps: click a button to download and install it "
+            "on the connected device."
+        ),
         "recommended_category_phone": "Phone",
         "recommended_category_tv": "TV",
         "recommended_confirm_title": "Install application",
@@ -419,7 +492,10 @@ STRINGS = {
         "batch_btn": "Package list…",
         "batch_btn_tip": "Mark packages pasted as text for disabling or uninstalling",
         "batch_title": "Packages from text",
-        "batch_hint": "Paste package names one per line or separated by commas/spaces. Found packages will be marked in the list.",
+        "batch_hint": (
+            "Paste package names one per line or separated by commas/spaces. "
+            "Found packages will be marked in the list."
+        ),
         "batch_placeholder": "com.example.app\ncom.vendor.service",
         "batch_summary": "Found on device: {} · not found: {}",
         "batch_unknown": "Not found: {}",
@@ -450,7 +526,6 @@ STRINGS = {
         "confirm_uninstall_body": "Uninstall selected packages ({})?\n\n{}",
         "confirm_uninstall_more": "…and {} more",
         "confirm_sys": "The selection includes system apps. This may break the device. Continue?",
-
         # Files page
         "files_page_title": "Files",
         "files_roots_label": "Go to",
@@ -499,9 +574,11 @@ STRINGS = {
         "preview_text_truncated": "Only the beginning of the file is shown.",
         "preview_image_error": "Could not open the image",
         "preview_media_error": "The built-in player could not open the file",
-        "preview_no_player": "The built-in player is not available — open the file in an external application.",
+        "preview_no_player": (
+            "The built-in player is not available — "
+            "open the file in an external application."
+        ),
         "preview_failed": "Could not fetch the file for preview",
-
         # Screen mirroring
         "mirror_options_title": "Mirroring options",
         "mirror_settings_tooltip": "Mirroring settings",
@@ -517,7 +594,11 @@ STRINGS = {
         "mirror_keyboard_mode_label": "Keyboard",
         "mirror_keyboard_uhid": "Physical (UHID)",
         "mirror_keyboard_sdk": "Text (SDK)",
-        "mirror_keyboard_hint": "UHID sends physical key presses: the layout is chosen on the device. Add Russian and English layouts in the physical keyboard settings; the Switch layout button sends Ctrl+Space to the device.",
+        "mirror_keyboard_hint": (
+            "UHID sends physical key presses: the layout is chosen on the device. "
+            "Add Russian and English layouts in the physical keyboard settings; "
+            "the Switch layout button sends Ctrl+Space to the device."
+        ),
         "mirror_btn_keyboard_settings": "Keyboard settings",
         "mirror_btn_switch_layout": "Switch layout",
         "mirror_keyboard_settings_opened": "Physical keyboard settings opened on the device",
@@ -534,10 +615,12 @@ STRINGS = {
         "mirror_no_scrcpy": "scrcpy not found. Install the scrcpy package to mirror the screen.",
         "mirror_stopped": "Mirroring stopped",
         "mirror_no_device": "No device selected",
-
         # Camera / webcam mode
         "hub_camera_title": "Webcam",
-        "hub_camera_desc": "Use the device camera as a webcam: preview, audio, recording and v4l2loopback output.",
+        "hub_camera_desc": (
+            "Use the device camera as a webcam: preview, audio, "
+            "recording and v4l2loopback output."
+        ),
         "camera_btn_start": "Start camera",
         "camera_btn_stop": "Stop",
         "camera_options_title": "Camera options",
@@ -554,15 +637,24 @@ STRINGS = {
         "camera_audio_source_mic": "Device microphone",
         "camera_audio_source_output": "Device audio",
         "camera_listen_label": "Play on PC",
-        "camera_audio_hint": "Device audio capture usually requires Android 11+; if it fails, video continues without audio.",
+        "camera_audio_hint": (
+            "Device audio capture usually requires Android 11+; "
+            "if it fails, video continues without audio."
+        ),
         "camera_record_label": "Record to file",
         "camera_record_browse": "Browse…",
         "camera_record_dialog_title": "Save camera recording",
         "camera_record_filter": "Video (*.mp4);;All files (*)",
         "camera_v4l2_label": "Virtual webcam (v4l2loopback)",
         "camera_v4l2_device": "Device",
-        "camera_v4l2_hint": "v4l2loopback module not found. Load it with: sudo modprobe v4l2loopback exclusive_caps=1 video_nr=2 card_label=\"Android Camera\"",
-        "camera_v4l2_unsupported": "This scrcpy build does not support v4l2loopback output (--v4l2-sink).",
+        "camera_v4l2_hint": (
+            "v4l2loopback module not found. Load it with: "
+            "sudo modprobe v4l2loopback exclusive_caps=1 video_nr=2 "
+            'card_label="Android Camera"'
+        ),
+        "camera_v4l2_unsupported": (
+            "This scrcpy build does not support v4l2loopback output " "(--v4l2-sink)."
+        ),
         "camera_v4l2_ready": "Virtual camera: {}",
         "camera_starting": "Starting camera…",
         "camera_running": "Camera is running. Preview is open in a separate window.",

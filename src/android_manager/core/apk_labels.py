@@ -97,7 +97,8 @@ class StringPool:
             if self.is_utf8:
                 _char_len, pos = _read_leb128(self.data, pos)
                 byte_len, pos = _read_leb128(self.data, pos)
-                value = self.data[pos:pos + byte_len].decode("utf-8", errors="replace")
+                value_end = pos + byte_len
+                value = self.data[pos:value_end].decode("utf-8", errors="replace")
             else:
                 if pos + 2 > len(self.data):
                     return ""
@@ -107,7 +108,8 @@ class StringPool:
                     high = _u16(self.data, pos)
                     pos += 2
                     char_len = ((char_len & 0x7FFF) << 16) | high
-                value = self.data[pos:pos + char_len * 2].decode("utf-16-le", errors="replace")
+                value_end = pos + char_len * 2
+                value = self.data[pos:value_end].decode("utf-16-le", errors="replace")
         except Exception:
             value = ""
         self._cache[index] = value
@@ -162,7 +164,8 @@ def parse_axml_manifest(data: bytes) -> Dict[str, object]:
                     attr_name = sget(a_name)
                     res_id = res_map[a_name] if 0 <= a_name < len(res_map) else 0
                     is_label = res_id == ANDROID_LABEL_ATTR or (
-                        attr_name == "label" and (res_id == 0 or res_id == ANDROID_LABEL_ATTR)
+                        attr_name == "label"
+                        and (res_id == 0 or res_id == ANDROID_LABEL_ATTR)
                     )
                     if elem_name == "manifest" and attr_name == "package":
                         if a_type == 0x03:
@@ -186,7 +189,9 @@ def parse_axml_manifest(data: bytes) -> Dict[str, object]:
 def _config_language(arsc: bytes, config_pos: int) -> str:
     if config_pos + 12 > len(arsc):
         return ""
-    raw = arsc[config_pos + 8:config_pos + 10]
+    lang_start = config_pos + 8
+    lang_end = config_pos + 10
+    raw = arsc[lang_start:lang_end]
     return raw.rstrip(b"\x00").decode("ascii", errors="ignore").lower()
 
 
@@ -196,7 +201,9 @@ def _config_density(arsc: bytes, config_pos: int) -> int:
     return _u16(arsc, config_pos + 14)
 
 
-def parse_resources_label(arsc: bytes, res_id: int, language: str = "") -> Optional[str]:
+def parse_resources_label(
+    arsc: bytes, res_id: int, language: str = ""
+) -> Optional[str]:
     """Resolve a string resource id from ``resources.arsc``."""
     if not arsc or len(arsc) < 12:
         return None
@@ -278,7 +285,10 @@ def parse_resources_label(arsc: bytes, res_id: int, language: str = "") -> Optio
                                     value_type = arsc[vpos + 3]
                                     value_data = _u32(arsc, vpos + 4)
                                     value = None
-                                    if value_type == 0x03 and global_strings is not None:
+                                    if (
+                                        value_type == 0x03
+                                        and global_strings is not None
+                                    ):
                                         value = global_strings.get(value_data)
                                     if value:
                                         lang = _config_language(arsc, config_pos)
@@ -335,6 +345,7 @@ def read_local_apk_label(path: str, language: str = "") -> Optional[str]:
 
 # -- reading from a device ------------------------------------------------
 
+
 def _quote_remote(path: str) -> str:
     return shlex.quote(path)
 
@@ -349,7 +360,8 @@ def _read_remote_entry(adb: str, serial: str, remote_path: str, entry: str) -> b
     try:
         result = subprocess.run(
             [adb, "-s", serial, "exec-out", command],
-            capture_output=True, timeout=30,
+            capture_output=True,
+            timeout=30,
         )
         if result.returncode == 0 and result.stdout:
             return result.stdout
@@ -361,24 +373,29 @@ def _read_remote_entry(adb: str, serial: str, remote_path: str, entry: str) -> b
 def _exec_out(adb: str, serial: str, command: str, timeout: int = 30) -> bytes:
     result = subprocess.run(
         [adb, "-s", serial, "exec-out", command],
-        capture_output=True, timeout=timeout,
+        capture_output=True,
+        timeout=timeout,
     )
     return result.stdout
 
 
-def _read_remote_range(adb: str, serial: str, remote_path: str, offset: int, length: int) -> bytes:
+def _read_remote_range(
+    adb: str, serial: str, remote_path: str, offset: int, length: int
+) -> bytes:
     if length <= 0:
         return b""
-    command = (
-        f"dd if={_quote_remote(remote_path)} bs=1 skip={offset} count={length} 2>/dev/null"
-    )
+    command = f"dd if={_quote_remote(remote_path)} bs=1 skip={offset} count={length} 2>/dev/null"
     return _exec_out(adb, serial, command, timeout=60)
 
 
 def _read_remote_entry_dd(adb: str, serial: str, remote_path: str, entry: str) -> bytes:
     try:
         stat_cmd = f"stat -c %s {_quote_remote(remote_path)} 2>/dev/null"
-        size_text = _exec_out(adb, serial, stat_cmd, timeout=15).decode("ascii", "ignore").strip()
+        size_text = (
+            _exec_out(adb, serial, stat_cmd, timeout=15)
+            .decode("ascii", "ignore")
+            .strip()
+        )
         size = int(size_text)
         if size <= 0:
             return b""
@@ -392,20 +409,27 @@ def _read_remote_entry_dd(adb: str, serial: str, remote_path: str, entry: str) -
         cd = _read_remote_range(adb, serial, remote_path, cd_offset, cd_size)
         pos = 0
         while pos + 46 <= len(cd):
-            if cd[pos:pos + 4] != b"PK\x01\x02":
+            signature_end = pos + 4
+            if cd[pos:signature_end] != b"PK\x01\x02":
                 break
             method = struct.unpack_from("<H", cd, pos + 10)[0]
             comp_size = struct.unpack_from("<I", cd, pos + 20)[0]
             name_len, extra_len, comment_len = struct.unpack_from("<HHH", cd, pos + 28)
             local_offset = struct.unpack_from("<I", cd, pos + 42)[0]
-            name = cd[pos + 46:pos + 46 + name_len].decode("utf-8", "replace")
+            name_start = pos + 46
+            name_end = name_start + name_len
+            name = cd[name_start:name_end].decode("utf-8", "replace")
             if name == entry:
-                local_header = _read_remote_range(adb, serial, remote_path, local_offset, 30)
+                local_header = _read_remote_range(
+                    adb, serial, remote_path, local_offset, 30
+                )
                 if len(local_header) < 30:
                     return b""
                 l_name_len, l_extra_len = struct.unpack_from("<HH", local_header, 26)
                 data_start = local_offset + 30 + l_name_len + l_extra_len
-                compressed = _read_remote_range(adb, serial, remote_path, data_start, comp_size)
+                compressed = _read_remote_range(
+                    adb, serial, remote_path, data_start, comp_size
+                )
                 if method == 0:
                     return compressed
                 if method == 8:
@@ -417,7 +441,9 @@ def _read_remote_entry_dd(adb: str, serial: str, remote_path: str, entry: str) -
     return b""
 
 
-def resolve_remote_label(adb: str, serial: str, remote_path: str, language: str = "") -> Optional[str]:
+def resolve_remote_label(
+    adb: str, serial: str, remote_path: str, language: str = ""
+) -> Optional[str]:
     """Resolve the application label of an APK stored on the device."""
     try:
         manifest = _read_remote_entry(adb, serial, remote_path, "AndroidManifest.xml")
@@ -439,6 +465,7 @@ def resolve_remote_label(adb: str, serial: str, remote_path: str, language: str 
 
 
 # -- cache and background worker -----------------------------------------
+
 
 def friendly_package_name(package: str) -> str:
     """Fallback display name derived from a package name."""
@@ -468,7 +495,9 @@ def save_label_cache(cache: Dict[str, str]) -> None:
     try:
         path = label_cache_path()
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix="labels-", suffix=".json", dir=str(path.parent))
+        fd, tmp = tempfile.mkstemp(
+            prefix="labels-", suffix=".json", dir=str(path.parent)
+        )
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(cache, handle, ensure_ascii=False)
         os.replace(tmp, path)

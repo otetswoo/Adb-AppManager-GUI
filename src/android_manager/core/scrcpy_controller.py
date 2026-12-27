@@ -173,7 +173,9 @@ def v4l2loopback_devices() -> List[str]:
             name = (entry / "name").read_text(encoding="utf-8", errors="ignore").lower()
         except OSError:
             continue
-        if any(token in name for token in ("loopback", "dummy video", "android camera")):
+        if any(
+            token in name for token in ("loopback", "dummy video", "android camera")
+        ):
             device = f"/dev/{entry.name}"
             if Path(device).exists():
                 devices.append(device)
@@ -213,10 +215,20 @@ class DevicePowerGuard:
                 "stay_on_while_plugged_in": stay,
             }
             self._shell("cmd", "deviceidle", "disable")
-            self._shell("settings", "put", "global", "stay_on_while_plugged_in",
-                        STAY_ON_WHILE_PLUGGED_IN_FORCED)
-            self._shell("settings", "put", "system", "screen_off_timeout",
-                        SCREEN_OFF_TIMEOUT_MAX)
+            self._shell(
+                "settings",
+                "put",
+                "global",
+                "stay_on_while_plugged_in",
+                STAY_ON_WHILE_PLUGGED_IN_FORCED,
+            )
+            self._shell(
+                "settings",
+                "put",
+                "system",
+                "screen_off_timeout",
+                SCREEN_OFF_TIMEOUT_MAX,
+            )
             self._applied = True
             return True
         except Exception:
@@ -232,9 +244,17 @@ class DevicePowerGuard:
             screen = self._saved.get("screen_off_timeout", "")
             stay = self._saved.get("stay_on_while_plugged_in", "")
             if self._is_number(screen):
-                self._shell("settings", "put", "system", "screen_off_timeout", screen.strip())
+                self._shell(
+                    "settings", "put", "system", "screen_off_timeout", screen.strip()
+                )
             if self._is_number(stay):
-                self._shell("settings", "put", "global", "stay_on_while_plugged_in", stay.strip())
+                self._shell(
+                    "settings",
+                    "put",
+                    "global",
+                    "stay_on_while_plugged_in",
+                    stay.strip(),
+                )
             self._shell("cmd", "deviceidle", "enable")
         except Exception:
             pass

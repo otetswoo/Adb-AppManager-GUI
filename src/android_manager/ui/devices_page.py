@@ -84,15 +84,14 @@ class DeviceCard(QFrame):
 
     def update_language(self, strings: dict) -> None:
         self._apply_badge(strings)
-        if self.title_label.text() in (
-            self._unknown("ru"), self._unknown("en")
-        ):
+        if self.title_label.text() in (self._unknown("ru"), self._unknown("en")):
             self.title_label.setText(strings["device_card_unknown"])
         self.open_label.setText(strings["device_open_hint"] + "  →")
 
     @staticmethod
     def _unknown(lang: str) -> str:
         from ..utils.i18n import STRINGS
+
         return STRINGS.get(lang, {}).get("device_card_unknown", "")
 
     def set_info(self, info: str) -> None:
@@ -342,7 +341,9 @@ class DevicesPage(QWidget):
         self._discovered = list(addresses or [])
         self._rebuild_discovered()
         if self._discovered:
-            self.status.emit(self.strings["discover_found"].format(len(self._discovered)))
+            self.status.emit(
+                self.strings["discover_found"].format(len(self._discovered))
+            )
         else:
             self.status.emit(self.strings["discover_none"])
 
@@ -399,7 +400,9 @@ class DevicesPage(QWidget):
             self._rebuild_discovered()
             self.refresh()
         else:
-            self.status.emit(self.strings["wifi_connect_fail"].format(output or address))
+            self.status.emit(
+                self.strings["wifi_connect_fail"].format(output or address)
+            )
 
     def _on_wifi_error(self, message: str) -> None:
         self.busy.emit(False)

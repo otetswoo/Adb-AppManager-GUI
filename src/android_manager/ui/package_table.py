@@ -99,7 +99,9 @@ class StatusDelegate(_BaseDelegate):
         if state == "enabled":
             painter.setPen(QPen(QColor(theme["green"]), 1.2))
             painter.setBrush(QColor(theme["green"]))
-            painter.drawEllipse(QRectF(cx - radius, cy - radius, radius * 2, radius * 2))
+            painter.drawEllipse(
+                QRectF(cx - radius, cy - radius, radius * 2, radius * 2)
+            )
             pen = QPen(QColor(theme["accent_text"]), 1.9)
             pen.setCapStyle(Qt.RoundCap)
             pen.setJoinStyle(Qt.RoundJoin)
@@ -112,7 +114,9 @@ class StatusDelegate(_BaseDelegate):
         else:
             painter.setPen(QPen(QColor(theme["red"]), 1.6))
             painter.setBrush(Qt.NoBrush)
-            painter.drawEllipse(QRectF(cx - radius, cy - radius, radius * 2, radius * 2))
+            painter.drawEllipse(
+                QRectF(cx - radius, cy - radius, radius * 2, radius * 2)
+            )
             pen = QPen(QColor(theme["red"]), 1.9)
             pen.setCapStyle(Qt.RoundCap)
             painter.setPen(pen)
@@ -140,10 +144,18 @@ class TypeDelegate(_BaseDelegate):
             painter.setBrush(Qt.NoBrush)
             painter.drawRoundedRect(QRectF(cx - 5.5, cy - 5.5, 11, 11), 2.5, 2.5)
             for offset in (-3.5, 0.0, 3.5):
-                painter.drawLine(QPointF(cx + offset, cy - 5.5), QPointF(cx + offset, cy - 8.5))
-                painter.drawLine(QPointF(cx + offset, cy + 5.5), QPointF(cx + offset, cy + 8.5))
-                painter.drawLine(QPointF(cx - 5.5, cy + offset), QPointF(cx - 8.5, cy + offset))
-                painter.drawLine(QPointF(cx + 5.5, cy + offset), QPointF(cx + 8.5, cy + offset))
+                painter.drawLine(
+                    QPointF(cx + offset, cy - 5.5), QPointF(cx + offset, cy - 8.5)
+                )
+                painter.drawLine(
+                    QPointF(cx + offset, cy + 5.5), QPointF(cx + offset, cy + 8.5)
+                )
+                painter.drawLine(
+                    QPointF(cx - 5.5, cy + offset), QPointF(cx - 8.5, cy + offset)
+                )
+                painter.drawLine(
+                    QPointF(cx + 5.5, cy + offset), QPointF(cx + 8.5, cy + offset)
+                )
         else:
             pen = QPen(QColor(theme["text_dim"]), 1.7)
             pen.setCapStyle(Qt.RoundCap)
@@ -160,8 +172,8 @@ class TypeDelegate(_BaseDelegate):
 class PackageTable(QTableWidget):
     """Package list with checkboxes, app names, status/type icons."""
 
-    selection_changed = pyqtSignal(list)     # checked package names
-    package_selected = pyqtSignal(str)       # current row package name
+    selection_changed = pyqtSignal(list)  # checked package names
+    package_selected = pyqtSignal(str)  # current row package name
 
     COL_CHECK = 0
     COL_NAME = 1
@@ -190,7 +202,9 @@ class PackageTable(QTableWidget):
         self.verticalHeader().setVisible(False)
         self.verticalHeader().setDefaultSectionSize(38)
         self.horizontalHeader().setHighlightSections(False)
-        self.horizontalHeader().setSectionResizeMode(self.COL_PACKAGE, QHeaderView.Stretch)
+        self.horizontalHeader().setSectionResizeMode(
+            self.COL_PACKAGE, QHeaderView.Stretch
+        )
         self.horizontalHeader().setSectionResizeMode(self.COL_NAME, QHeaderView.Stretch)
         self.horizontalHeader().setSectionResizeMode(self.COL_CHECK, QHeaderView.Fixed)
         self.horizontalHeader().setSectionResizeMode(self.COL_STATUS, QHeaderView.Fixed)
@@ -250,12 +264,17 @@ class PackageTable(QTableWidget):
             self.setItem(row, self.COL_PACKAGE, package_item)
 
             status_item = QTableWidgetItem("")
-            status_item.setData(STATE_ROLE, "enabled" if package.status == STATUS_ENABLED else "disabled")
+            status_item.setData(
+                STATE_ROLE,
+                "enabled" if package.status == STATUS_ENABLED else "disabled",
+            )
             status_item.setToolTip(self._status_text(package.status))
             self.setItem(row, self.COL_STATUS, status_item)
 
             type_item = QTableWidgetItem("")
-            type_item.setData(STATE_ROLE, "system" if package.app_type == TYPE_SYSTEM else "user")
+            type_item.setData(
+                STATE_ROLE, "system" if package.app_type == TYPE_SYSTEM else "user"
+            )
             type_item.setToolTip(self._type_text(package.app_type))
             self.setItem(row, self.COL_TYPE, type_item)
 
@@ -283,13 +302,15 @@ class PackageTable(QTableWidget):
     # -- localization / theme ---------------------------------------------
     def update_language(self, strings: dict) -> None:
         self._strings = strings
-        self.setHorizontalHeaderLabels([
-            "",
-            strings.get("col_app", "Application"),
-            strings.get("col_package", "Package"),
-            strings.get("col_status", "Status"),
-            strings.get("col_type", "Type"),
-        ])
+        self.setHorizontalHeaderLabels(
+            [
+                "",
+                strings.get("col_app", "Application"),
+                strings.get("col_package", "Package"),
+                strings.get("col_status", "Status"),
+                strings.get("col_type", "Type"),
+            ]
+        )
         if self._visible:
             self._populate()
 
@@ -381,7 +402,9 @@ class PackageTable(QTableWidget):
             self._checked.discard(package)
         self.selection_changed.emit(self.checked_packages())
 
-    def _on_current_changed(self, row: int, _col: int, _prev_row: int, _prev_col: int) -> None:
+    def _on_current_changed(
+        self, row: int, _col: int, _prev_row: int, _prev_col: int
+    ) -> None:
         if row < 0:
             return
         item = self.item(row, self.COL_PACKAGE)
@@ -428,7 +451,9 @@ class PackageTable(QTableWidget):
 
         menu = QMenu(self)
         copy_action = menu.addAction(self._strings.get("copy_pkg", "Copy package name"))
-        toggle_action = menu.addAction(self._strings.get("toggle_check", "Toggle check"))
+        toggle_action = menu.addAction(
+            self._strings.get("toggle_check", "Toggle check")
+        )
         chosen = menu.exec_(self.viewport().mapToGlobal(pos))
 
         if chosen == copy_action:
@@ -437,5 +462,7 @@ class PackageTable(QTableWidget):
             check_item = self.item(row, self.COL_CHECK)
             if check_item is not None:
                 check_item.setCheckState(
-                    Qt.Unchecked if check_item.checkState() == Qt.Checked else Qt.Checked
+                    Qt.Unchecked
+                    if check_item.checkState() == Qt.Checked
+                    else Qt.Checked
                 )

@@ -37,7 +37,9 @@ class AdwaitaComboBox(QComboBox):
         metrics = QFontMetrics(self.font())
         text_width = 0
         for index in range(self.count()):
-            text_width = max(text_width, metrics.horizontalAdvance(self.itemText(index)))
+            text_width = max(
+                text_width, metrics.horizontalAdvance(self.itemText(index))
+            )
         return QSize(max(110, text_width + 56), 36)
 
     def paintEvent(self, event) -> None:

@@ -2,7 +2,7 @@
 
 import os
 from datetime import datetime
-from typing import List, Optional
+from typing import List
 
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtGui import QFont, QFontMetrics
@@ -307,7 +307,8 @@ class AppsPage(QWidget):
         type_filter = self.filter_bar.get_type_filter()
         status_filter = self.filter_bar.get_status_filter()
         filtered = [
-            pkg for pkg in self.all_packages
+            pkg
+            for pkg in self.all_packages
             if (
                 not search
                 or search in pkg.package.lower()
@@ -378,9 +379,7 @@ class AppsPage(QWidget):
         worker.progress.connect(
             lambda done, total, g=generation: self._on_label_progress(g, done, total)
         )
-        worker.completed.connect(
-            lambda g=generation: self._on_label_completed(g)
-        )
+        worker.completed.connect(lambda g=generation: self._on_label_completed(g))
         worker.finished.connect(worker.deleteLater)
         worker.start()
 
@@ -473,14 +472,17 @@ class AppsPage(QWidget):
             return
         checked = self.package_table.checked_packages()
         package = (
-            checked[0] if len(checked) == 1
+            checked[0]
+            if len(checked) == 1
             else self.package_table.get_selected_package()
         )
         if len(checked) > 1 or not package:
             self.status.emit(s["export_select_one"])
             return
         file_path, _ = QFileDialog.getSaveFileName(
-            self, s["export_dialog_title"], f"{package}.apk",
+            self,
+            s["export_dialog_title"],
+            f"{package}.apk",
             s["install_dialog_filter"],
         )
         if not file_path:
@@ -495,7 +497,8 @@ class AppsPage(QWidget):
                 )
             else:
                 QMessageBox.critical(
-                    self, s["btn_export_apk"],
+                    self,
+                    s["btn_export_apk"],
                     s["export_err"].format(output.strip() or "—"),
                 )
             self.load_packages()
@@ -507,8 +510,11 @@ class AppsPage(QWidget):
             )
 
         self.adb.export_apk(
-            self.device, package, file_path,
-            callback=on_output, error_callback=on_error,
+            self.device,
+            package,
+            file_path,
+            callback=on_output,
+            error_callback=on_error,
         )
 
     def _export_package_list(self) -> None:
@@ -603,8 +609,11 @@ class AppsPage(QWidget):
         if has_system:
             text += "\n\n" + s["confirm_sys"]
         answer = QMessageBox.question(
-            self, s["confirm_uninstall_title"], text,
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+            self,
+            s["confirm_uninstall_title"],
+            text,
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No,
         )
         return answer == QMessageBox.Yes
 
@@ -629,7 +638,8 @@ class AppsPage(QWidget):
                 f"• {label}: {msg[:200]}" for label, msg in self._batch_failures[:15]
             )
             QMessageBox.warning(
-                self, s["batch_done"],
+                self,
+                s["batch_done"],
                 s["batch_done_failures"].format(n=failed, items=preview),
             )
         self.load_packages()

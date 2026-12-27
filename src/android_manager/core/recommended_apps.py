@@ -46,71 +46,115 @@ class RecommendedApp:
 
 RECOMMENDED_APPS = (
     RecommendedApp(
-        "document_scanner", "Document Scanner", "Document Scanner",
-        "Сканирование документов в PDF и изображения", "Scan documents to PDF and images",
+        "document_scanner",
+        "Document Scanner",
+        "Document Scanner",
+        "Сканирование документов в PDF и изображения",
+        "Scan documents to PDF and images",
         "https://github.com/ossappscollective/OSS-DocumentScanner",
-        ("phone",), repo="ossappscollective/OSS-DocumentScanner",
+        ("phone",),
+        repo="ossappscollective/OSS-DocumentScanner",
         release_tag_contains="documentscanner/android",
     ),
     RecommendedApp(
-        "mpvex", "mpvEx", "mpvEx",
-        "Медиаплеер для Android на базе mpv", "Media player for Android based on mpv",
+        "mpvex",
+        "mpvEx",
+        "mpvEx",
+        "Медиаплеер для Android на базе mpv",
+        "Media player for Android based on mpv",
         "https://github.com/marlboro-advance/mpvEx",
-        ("phone",), repo="marlboro-advance/mpvEx",
+        ("phone",),
+        repo="marlboro-advance/mpvEx",
     ),
     RecommendedApp(
-        "luch", "Luch", "Luch",
-        "Трансляция экрана и приёмник для Android TV", "Screen casting and receiver for Android TV",
+        "luch",
+        "Luch",
+        "Luch",
+        "Трансляция экрана и приёмник для Android TV",
+        "Screen casting and receiver for Android TV",
         "https://github.com/Luch-stream/luch-android",
-        ("phone", "tv"), repo="Luch-stream/luch-android",
+        ("phone", "tv"),
+        repo="Luch-stream/luch-android",
     ),
     RecommendedApp(
-        "yamusic", "Яндекс Музыка (yamusic-rs)", "Yandex Music (yamusic-rs)",
-        "Неофициальный лёгкий клиент Яндекс Музыки", "Unofficial lightweight Yandex Music client",
+        "yamusic",
+        "Яндекс Музыка (yamusic-rs)",
+        "Yandex Music (yamusic-rs)",
+        "Неофициальный лёгкий клиент Яндекс Музыки",
+        "Unofficial lightweight Yandex Music client",
         "https://github.com/SpolzerMod/yamusic-rs/releases",
-        ("phone",), repo="SpolzerMod/yamusic-rs",
+        ("phone",),
+        repo="SpolzerMod/yamusic-rs",
     ),
     RecommendedApp(
-        "localsend", "LocalSend", "LocalSend",
-        "Обмен файлами между устройствами без интернета", "Cross-platform file sharing without the internet",
+        "localsend",
+        "LocalSend",
+        "LocalSend",
+        "Обмен файлами между устройствами без интернета",
+        "Cross-platform file sharing without the internet",
         "https://github.com/localsend/localsend",
-        ("phone", "tv"), repo="localsend/localsend",
+        ("phone", "tv"),
+        repo="localsend/localsend",
     ),
     RecommendedApp(
-        "urlcheck", "URLCheck", "URLCheck",
-        "Проверка и очистка ссылок перед открытием", "Inspect and clean URLs before opening",
+        "urlcheck",
+        "URLCheck",
+        "URLCheck",
+        "Проверка и очистка ссылок перед открытием",
+        "Inspect and clean URLs before opening",
         "https://github.com/TrianguloY/URLCheck",
-        ("phone",), repo="TrianguloY/URLCheck",
+        ("phone",),
+        repo="TrianguloY/URLCheck",
     ),
     RecommendedApp(
-        "xiaomi_scanner", "Xiaomi AI Scanner", "Xiaomi AI Scanner",
-        "Сканер документов и перевод от Xiaomi", "Document scanner and translation from Xiaomi",
+        "xiaomi_scanner",
+        "Xiaomi AI Scanner",
+        "Xiaomi AI Scanner",
+        "Сканер документов и перевод от Xiaomi",
+        "Document scanner and translation from Xiaomi",
         "https://github.com/zetvorg/Xiaomi-Ai-Scanner",
-        ("phone",), repo="zetvorg/Xiaomi-Ai-Scanner",
+        ("phone",),
+        repo="zetvorg/Xiaomi-Ai-Scanner",
     ),
     RecommendedApp(
-        "apkupdater", "APKUpdater", "APKUpdater",
-        "Поиск обновлений установленных приложений", "Find updates for installed apps",
+        "apkupdater",
+        "APKUpdater",
+        "APKUpdater",
+        "Поиск обновлений установленных приложений",
+        "Find updates for installed apps",
         "https://github.com/DmitryN71/apkupdater",
-        ("phone", "tv"), repo="DmitryN71/apkupdater",
+        ("phone", "tv"),
+        repo="DmitryN71/apkupdater",
     ),
     RecommendedApp(
-        "nova", "Nova", "Nova",
-        "Блокировка рекламы и трекеров на Android", "Ad and tracker blocking on Android",
+        "nova",
+        "Nova",
+        "Nova",
+        "Блокировка рекламы и трекеров на Android",
+        "Ad and tracker blocking on Android",
         "https://github.com/confeden/Nova-Android",
-        ("phone",), repo="confeden/Nova-Android",
+        ("phone",),
+        repo="confeden/Nova-Android",
     ),
     RecommendedApp(
-        "stepsy", "Stepsy", "Stepsy",
-        "Простой и лёгкий шагомер", "Simple and lightweight step counter",
+        "stepsy",
+        "Stepsy",
+        "Stepsy",
+        "Простой и лёгкий шагомер",
+        "Simple and lightweight step counter",
         "https://github.com/nvllz/stepsy",
-        ("phone",), repo="nvllz/stepsy",
+        ("phone",),
+        repo="nvllz/stepsy",
     ),
     RecommendedApp(
-        "solatv", "SolaTV", "SolaTV",
-        "Лаунчер для Android TV и Google TV с IPTV", "Launcher for Android TV and Google TV with IPTV",
+        "solatv",
+        "SolaTV",
+        "SolaTV",
+        "Лаунчер для Android TV и Google TV с IPTV",
+        "Launcher for Android TV and Google TV with IPTV",
         "https://solatv.ru/",
-        ("tv",), direct_url="https://solatv.ru/dl.php?place=install",
+        ("tv",),
+        direct_url="https://solatv.ru/dl.php?place=install",
     ),
 )
 
@@ -253,11 +297,16 @@ def resolve_download(app: RecommendedApp, abi: str = "") -> tuple:
 
 
 def _detect_abi(adb: str, serial: str) -> str:
-    for prop, split in (("ro.product.cpu.abi", True), ("ro.product.cpu.abilist", False)):
+    for prop, split in (
+        ("ro.product.cpu.abi", True),
+        ("ro.product.cpu.abilist", False),
+    ):
         try:
             result = subprocess.run(
                 [adb, "-s", serial, "shell", "getprop", prop],
-                capture_output=True, text=True, timeout=15,
+                capture_output=True,
+                text=True,
+                timeout=15,
             )
             value = (result.stdout or "").strip()
             if split and "," in value:
@@ -306,11 +355,15 @@ class RecommendedInstallWorker(QThread):
             self.stage.emit("install")
             proc = subprocess.run(
                 [adb, "-s", self.serial, "install", "-r", str(target)],
-                capture_output=True, text=True, timeout=300,
+                capture_output=True,
+                text=True,
+                timeout=300,
             )
             output = ((proc.stdout or "") + "\n" + (proc.stderr or "")).strip()
             if proc.returncode != 0 or "Success" not in output:
-                raise RuntimeError(output[-500:] or f"adb install failed (code {proc.returncode})")
+                raise RuntimeError(
+                    output[-500:] or f"adb install failed (code {proc.returncode})"
+                )
             self.succeeded.emit(apk_name)
         except Exception as exc:  # noqa: BLE001 - report any failure to UI
             self.failed.emit(str(exc))

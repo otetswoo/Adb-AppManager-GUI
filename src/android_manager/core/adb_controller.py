@@ -16,9 +16,7 @@ from ..utils.validators import (
 from .adb_parser import (
     is_command_failure,
     is_system_path,
-    parse_devices,
     parse_disabled_packages,
-    parse_getprop,
     parse_packages_with_paths,
 )
 from .device_discovery import DeviceDiscoveryWorker
@@ -131,12 +129,16 @@ class AdbBatchWorker(QThread):
                     )
                     text = ((result.stdout or "") + (result.stderr or "")).strip()
                     ok = not is_command_failure(result.returncode, text)
-                    self.item_done.emit(label, ok, text or f"exit code {result.returncode}")
+                    self.item_done.emit(
+                        label, ok, text or f"exit code {result.returncode}"
+                    )
                 except FileNotFoundError:
                     self.item_done.emit(label, False, "adb")
                     ok = False
                 except subprocess.TimeoutExpired:
-                    self.item_done.emit(label, False, f"Command timed out after {self.timeout}s")
+                    self.item_done.emit(
+                        label, False, f"Command timed out after {self.timeout}s"
+                    )
                     ok = False
                 except Exception as exc:  # pragma: no cover - defensive
                     self.item_done.emit(label, False, str(exc))
@@ -181,7 +183,10 @@ class AdbController(QObject):
         if not serial:
             raise ValueError("Invalid device id")
         return [
-            adb_binary(), "-s", serial, "shell",
+            adb_binary(),
+            "-s",
+            serial,
+            "shell",
             *(shlex.quote(str(arg)) for arg in remote_args),
         ]
 
@@ -193,8 +198,9 @@ class AdbController(QObject):
         error_callback: Optional[Callable[[str], None]] = None,
     ) -> AdbWorker:
         """Run an arbitrary prepared command list."""
-        return self._run(command, timeout=timeout, callback=callback,
-                         error_callback=error_callback)
+        return self._run(
+            command, timeout=timeout, callback=callback, error_callback=error_callback
+        )
 
     def run_shell(
         self,
@@ -220,8 +226,12 @@ class AdbController(QObject):
         error_callback: Optional[Callable[[str], None]] = None,
     ) -> AdbWorker:
         """Run an ADB subcommand such as ``pull`` or ``push``."""
-        return self._run(self.get_adb_command(*args), timeout=timeout,
-                         callback=callback, error_callback=error_callback)
+        return self._run(
+            self.get_adb_command(*args),
+            timeout=timeout,
+            callback=callback,
+            error_callback=error_callback,
+        )
 
     def run_batch(
         self,
@@ -308,7 +318,13 @@ class AdbController(QObject):
         """List installed packages with their APK paths."""
         command = self.get_adb_command(
             *self._device_args(device),
-            "shell", "pm", "list", "packages", "-f", "--user", user_id,
+            "shell",
+            "pm",
+            "list",
+            "packages",
+            "-f",
+            "--user",
+            user_id,
         )
         return self._run(command, callback=callback, error_callback=error_callback)
 
@@ -322,7 +338,13 @@ class AdbController(QObject):
         """List disabled packages."""
         command = self.get_adb_command(
             *self._device_args(device),
-            "shell", "pm", "list", "packages", "-d", "--user", user_id,
+            "shell",
+            "pm",
+            "list",
+            "packages",
+            "-d",
+            "--user",
+            user_id,
         )
         return self._run(command, callback=callback, error_callback=error_callback)
 
@@ -334,7 +356,9 @@ class AdbController(QObject):
     ) -> AdbWorker:
         """Read device properties."""
         command = self.get_adb_command(
-            *self._device_args(device), "shell", "getprop",
+            *self._device_args(device),
+            "shell",
+            "getprop",
         )
         return self._run(command, callback=callback, error_callback=error_callback)
 
@@ -356,7 +380,12 @@ class AdbController(QObject):
         pm_action = "disable-user" if action == "disable" else "enable"
         command = self.get_adb_command(
             *self._device_args(device),
-            "shell", "pm", pm_action, "--user", user_id, package,
+            "shell",
+            "pm",
+            pm_action,
+            "--user",
+            user_id,
+            package,
         )
         return self._run(command, callback=callback, error_callback=error_callback)
 
@@ -375,7 +404,12 @@ class AdbController(QObject):
             return None
         command = self.get_adb_command(
             *self._device_args(device),
-            "shell", "pm", "uninstall", "--user", user_id, package,
+            "shell",
+            "pm",
+            "uninstall",
+            "--user",
+            user_id,
+            package,
         )
         return self._run(command, callback=callback, error_callback=error_callback)
 
@@ -392,9 +426,14 @@ class AdbController(QObject):
                 error_callback(f"Invalid APK path: {apk_path}")
             return None
         command = self.get_adb_command(
-            *self._device_args(device), "install", "-r", apk_path,
+            *self._device_args(device),
+            "install",
+            "-r",
+            apk_path,
         )
-        return self._run(command, timeout=180, callback=callback, error_callback=error_callback)
+        return self._run(
+            command, timeout=180, callback=callback, error_callback=error_callback
+        )
 
     def export_apk(
         self,
@@ -411,7 +450,11 @@ class AdbController(QObject):
             return None
 
         path_command = self.get_adb_command(
-            *self._device_args(device), "shell", "pm", "path", package,
+            *self._device_args(device),
+            "shell",
+            "pm",
+            "path",
+            package,
         )
 
         def handle_path_output(output: str) -> None:
@@ -419,18 +462,28 @@ class AdbController(QObject):
             for line in output.splitlines():
                 line = line.strip()
                 if line.startswith("package:"):
-                    apk_remote = line[len("package:"):].strip()
+                    apk_remote = line.removeprefix("package:").strip()
                     break
             if not apk_remote:
                 if error_callback:
                     error_callback(f"Package not found: {package}")
                 return
             pull_command = self.get_adb_command(
-                *self._device_args(device), "pull", apk_remote, output_path,
+                *self._device_args(device),
+                "pull",
+                apk_remote,
+                output_path,
             )
-            self._run(pull_command, timeout=180, callback=callback, error_callback=error_callback)
+            self._run(
+                pull_command,
+                timeout=180,
+                callback=callback,
+                error_callback=error_callback,
+            )
 
-        return self._run(path_command, callback=handle_path_output, error_callback=error_callback)
+        return self._run(
+            path_command, callback=handle_path_output, error_callback=error_callback
+        )
 
     # -- batch actions ---------------------------------------------------
     def change_package_state_many(
@@ -447,12 +500,20 @@ class AdbController(QObject):
         for package in packages:
             if not validate_package_name(package):
                 continue
-            commands.append((
-                package,
-                self.get_adb_command(
-                    *device_args, "shell", "pm", pm_action, "--user", user_id, package,
-                ),
-            ))
+            commands.append(
+                (
+                    package,
+                    self.get_adb_command(
+                        *device_args,
+                        "shell",
+                        "pm",
+                        pm_action,
+                        "--user",
+                        user_id,
+                        package,
+                    ),
+                )
+            )
         if not commands:
             return None
         worker = AdbBatchWorker(commands)
@@ -471,12 +532,20 @@ class AdbController(QObject):
         for package in packages:
             if not validate_package_name(package):
                 continue
-            commands.append((
-                package,
-                self.get_adb_command(
-                    *device_args, "shell", "pm", "uninstall", "--user", user_id, package,
-                ),
-            ))
+            commands.append(
+                (
+                    package,
+                    self.get_adb_command(
+                        *device_args,
+                        "shell",
+                        "pm",
+                        "uninstall",
+                        "--user",
+                        user_id,
+                        package,
+                    ),
+                )
+            )
         if not commands:
             return None
         worker = AdbBatchWorker(commands)
@@ -497,7 +566,9 @@ class AdbController(QObject):
                 error_callback(f"Invalid Wi-Fi address: {address}")
             return None
         command = self.get_adb_command("connect", address)
-        return self._run(command, timeout=15, callback=callback, error_callback=error_callback)
+        return self._run(
+            command, timeout=15, callback=callback, error_callback=error_callback
+        )
 
     def discover_wifi_devices(
         self,
@@ -543,12 +614,14 @@ def build_package_list(
     labels = labels or {}
     result = []
     for package, path in packages.items():
-        result.append(PackageInfo(
-            package=package,
-            status=STATUS_DISABLED if package in disabled else STATUS_ENABLED,
-            app_type=TYPE_SYSTEM if is_system_path(path) else TYPE_USER,
-            path=path,
-            label=labels.get(package, ""),
-        ))
+        result.append(
+            PackageInfo(
+                package=package,
+                status=STATUS_DISABLED if package in disabled else STATUS_ENABLED,
+                app_type=TYPE_SYSTEM if is_system_path(path) else TYPE_USER,
+                path=path,
+                label=labels.get(package, ""),
+            )
+        )
     result.sort(key=lambda item: item.package)
     return result

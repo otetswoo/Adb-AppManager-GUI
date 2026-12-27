@@ -10,7 +10,6 @@ from PyQt5.QtCore import QEvent, QPointF, QRect, QRectF, Qt
 from PyQt5.QtGui import QColor, QPainter, QPen
 from PyQt5.QtWidgets import (
     QApplication,
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -308,8 +307,10 @@ class MainWindow(QMainWindow):
         central = WindowRoot(self)
         outer = QVBoxLayout(central)
         outer.setContentsMargins(
-            WindowRoot.RESIZE_MARGIN, WindowRoot.RESIZE_MARGIN,
-            WindowRoot.RESIZE_MARGIN, WindowRoot.RESIZE_MARGIN,
+            WindowRoot.RESIZE_MARGIN,
+            WindowRoot.RESIZE_MARGIN,
+            WindowRoot.RESIZE_MARGIN,
+            WindowRoot.RESIZE_MARGIN,
         )
         outer.setSpacing(0)
         self.window_frame = QFrame()
@@ -376,10 +377,10 @@ class MainWindow(QMainWindow):
         self.apps_page = AppsPage(self.adb, self.uad_loader, self.strings)
         self.files_page = FilesPage(self.adb, self.strings)
 
-        self.stack.addWidget(self.devices_page)   # PAGE_DEVICES = 0
-        self.stack.addWidget(self.device_page)    # PAGE_DEVICE = 1
-        self.stack.addWidget(self.apps_page)      # PAGE_APPS = 2
-        self.stack.addWidget(self.files_page)     # PAGE_FILES = 3
+        self.stack.addWidget(self.devices_page)  # PAGE_DEVICES = 0
+        self.stack.addWidget(self.device_page)  # PAGE_DEVICE = 1
+        self.stack.addWidget(self.apps_page)  # PAGE_APPS = 2
+        self.stack.addWidget(self.files_page)  # PAGE_FILES = 3
         content = QWidget()
         content_layout = QVBoxLayout(content)
         content_layout.setContentsMargins(16, 0, 16, 0)
@@ -446,7 +447,9 @@ class MainWindow(QMainWindow):
         self.lang_combo.setItemText(0, s["lang_auto"])
         self.lang_combo.setItemText(1, "English")
         self.lang_combo.setItemText(2, "Русский")
-        self.lang_combo.setCurrentIndex(self.lang_combo.findData(self.settings.language))
+        self.lang_combo.setCurrentIndex(
+            self.lang_combo.findData(self.settings.language)
+        )
         self.lang_combo.blockSignals(False)
 
         self._update_window_controls()

@@ -65,14 +65,16 @@ def parse_ls_output(output: str, base_path: str) -> List[FileEntry]:
             size = int(size_text)
         except ValueError:
             size = 0
-        entries.append(FileEntry(
-            name=name,
-            path=posixpath.join(base_path.rstrip("/") or "/", name),
-            is_dir=perms.startswith("d"),
-            size=size,
-            modified=f"{date_text} {time_text}",
-            permissions=perms,
-        ))
+        entries.append(
+            FileEntry(
+                name=name,
+                path=posixpath.join(base_path.rstrip("/") or "/", name),
+                is_dir=perms.startswith("d"),
+                size=size,
+                modified=f"{date_text} {time_text}",
+                permissions=perms,
+            )
+        )
     entries.sort(key=lambda entry: (not entry.is_dir, entry.name.lower()))
     return entries
 
@@ -105,7 +107,12 @@ def join_path(directory: str, name: str) -> str:
 def is_valid_name(name: str) -> bool:
     """Check that a new remote file/folder name is a single path component."""
     name = (name or "").strip()
-    return bool(name) and name not in (".", "..") and "/" not in name and "\x00" not in name
+    return (
+        bool(name)
+        and name not in (".", "..")
+        and "/" not in name
+        and "\x00" not in name
+    )
 
 
 class FileController:
@@ -123,7 +130,10 @@ class FileController:
     ):
         """List a directory on the device."""
         return self.adb.run_shell(
-            device, "ls", "-la", path,
+            device,
+            "ls",
+            "-la",
+            path,
             callback=callback,
             error_callback=error_callback,
         )
@@ -148,10 +158,12 @@ class FileController:
         commands = []
         for remote in remote_paths:
             label = posixpath.basename(remote.rstrip("/")) or remote
-            commands.append((
-                label,
-                self.adb.get_adb_command(*device_args, "pull", remote, local_dir),
-            ))
+            commands.append(
+                (
+                    label,
+                    self.adb.get_adb_command(*device_args, "pull", remote, local_dir),
+                )
+            )
         return self.adb.run_batch(commands, timeout=600)
 
     def push_many(self, device: str, local_paths: List[str], remote_dir: str):
@@ -161,10 +173,12 @@ class FileController:
         commands = []
         for local in local_paths:
             label = posixpath.basename(local)
-            commands.append((
-                label,
-                self.adb.get_adb_command(*device_args, "push", local, target),
-            ))
+            commands.append(
+                (
+                    label,
+                    self.adb.get_adb_command(*device_args, "push", local, target),
+                )
+            )
         return self.adb.run_batch(commands, timeout=600)
 
     def delete_many(self, device: str, remote_paths: List[str]):
@@ -184,8 +198,12 @@ class FileController:
     ):
         """Create a remote directory (with parents)."""
         return self.adb.run_shell(
-            device, "mkdir", "-p", path,
-            callback=callback, error_callback=error_callback,
+            device,
+            "mkdir",
+            "-p",
+            path,
+            callback=callback,
+            error_callback=error_callback,
         )
 
     def rename(
@@ -198,8 +216,12 @@ class FileController:
     ):
         """Rename or move a remote item."""
         return self.adb.run_shell(
-            device, "mv", old_path, new_path,
-            callback=callback, error_callback=error_callback,
+            device,
+            "mv",
+            old_path,
+            new_path,
+            callback=callback,
+            error_callback=error_callback,
         )
 
 

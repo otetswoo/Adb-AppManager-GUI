@@ -143,7 +143,9 @@ class MirrorPanel(QFrame):
         for value in (480, 720, 1080, 0):
             label = str(value) if value else s["mirror_native_size"]
             self.size_combo.addItem(label, value)
-        self.size_combo.setCurrentIndex(self.size_combo.findData(DEFAULT_SCRCPY_MAX_SIZE))
+        self.size_combo.setCurrentIndex(
+            self.size_combo.findData(DEFAULT_SCRCPY_MAX_SIZE)
+        )
         grid.addWidget(self.size_combo, 4, 1)
 
         self.keyboard_label = QLabel(s["mirror_keyboard_mode_label"])
@@ -307,7 +309,10 @@ class MirrorPanel(QFrame):
             return
         self.adb.run_shell(
             self.device,
-            "am", "start", "-a", "android.settings.HARD_KEYBOARD_SETTINGS",
+            "am",
+            "start",
+            "-a",
+            "android.settings.HARD_KEYBOARD_SETTINGS",
             callback=lambda _out: self._set_status(
                 self.strings["mirror_keyboard_settings_opened"]
             ),
@@ -322,7 +327,10 @@ class MirrorPanel(QFrame):
             return
         self.adb.run_shell(
             self.device,
-            "input", "keycombination", "113", "62",
+            "input",
+            "keycombination",
+            "113",
+            "62",
             callback=lambda _out: self._set_status(
                 self.strings["mirror_keyboard_switch_ok"]
             ),

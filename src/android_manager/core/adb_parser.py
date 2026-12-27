@@ -26,7 +26,7 @@ def parse_packages_with_paths(output: str) -> Dict[str, str]:
         line = line.strip()
         if not line.startswith("package:"):
             continue
-        payload = line[len("package:"):]
+        payload = line.removeprefix("package:")
         if "=" not in payload:
             continue
         path, package = payload.rsplit("=", 1)
@@ -42,7 +42,7 @@ def parse_disabled_packages(output: str) -> Set[str]:
     for line in output.splitlines():
         line = line.strip()
         if line.startswith("package:"):
-            package = line[len("package:"):].strip()
+            package = line.removeprefix("package:").strip()
             if package:
                 disabled.add(package)
     return disabled

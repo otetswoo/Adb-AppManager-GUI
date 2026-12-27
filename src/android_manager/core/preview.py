@@ -4,18 +4,56 @@ from pathlib import PurePosixPath
 from typing import Tuple
 
 IMAGE_EXTENSIONS = {
-    ".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".ico", ".svg",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".bmp",
+    ".ico",
+    ".svg",
 }
 TEXT_EXTENSIONS = {
-    ".txt", ".md", ".json", ".xml", ".csv", ".log", ".ini", ".conf",
-    ".yaml", ".yml", ".js", ".py", ".html", ".htm", ".css", ".sh",
-    ".cfg", ".toml", ".properties",
+    ".txt",
+    ".md",
+    ".json",
+    ".xml",
+    ".csv",
+    ".log",
+    ".ini",
+    ".conf",
+    ".yaml",
+    ".yml",
+    ".js",
+    ".py",
+    ".html",
+    ".htm",
+    ".css",
+    ".sh",
+    ".cfg",
+    ".toml",
+    ".properties",
 }
 AUDIO_EXTENSIONS = {
-    ".mp3", ".wav", ".ogg", ".oga", ".flac", ".m4a", ".aac", ".opus", ".mid",
+    ".mp3",
+    ".wav",
+    ".ogg",
+    ".oga",
+    ".flac",
+    ".m4a",
+    ".aac",
+    ".opus",
+    ".mid",
 }
 VIDEO_EXTENSIONS = {
-    ".mp4", ".mkv", ".webm", ".avi", ".mov", ".3gp", ".m4v", ".ts",
+    ".mp4",
+    ".mkv",
+    ".webm",
+    ".avi",
+    ".mov",
+    ".3gp",
+    ".m4v",
+    ".ts",
 }
 
 

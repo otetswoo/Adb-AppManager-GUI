@@ -114,7 +114,9 @@ class RecommendedPage(QWidget):
         return QIcon(pix)
 
     def _make_button(self, app: RecommendedApp) -> QPushButton:
-        button = QPushButton(f"{app.title(self.language)}\n{app.description(self.language)}")
+        button = QPushButton(
+            f"{app.title(self.language)}\n{app.description(self.language)}"
+        )
         button.setObjectName("recommendedAppButton")
         icon = QIcon(app.icon_path) if app.icon_path else QIcon()
         if icon.isNull():
@@ -148,7 +150,9 @@ class RecommendedPage(QWidget):
         for index, app in enumerate(apps):
             grid.addWidget(self._make_button(app), index // 2, index % 2)
         rows = (len(apps) + 1) // 2
-        grid.addItem(QSpacerItem(1, 1, QSizePolicy.Minimum, QSizePolicy.Expanding), rows, 0, 1, 2)
+        grid.addItem(
+            QSpacerItem(1, 1, QSizePolicy.Minimum, QSizePolicy.Expanding), rows, 0, 1, 2
+        )
         grid.setRowStretch(rows, 1)
         self.scroll_area.setWidget(container)
         self.grid_container = container
@@ -271,7 +275,8 @@ class RecommendedPage(QWidget):
         text = self.strings["recommended_installed"].format(title)
         self._set_status(text)
         QMessageBox.information(
-            self, self.strings["recommended_done_title"],
+            self,
+            self.strings["recommended_done_title"],
             self.strings["recommended_installed_msg"].format(title),
         )
         self.installed.emit(app.id)
@@ -284,7 +289,9 @@ class RecommendedPage(QWidget):
         text = self.strings["recommended_failed"].format(title, message)
         self._set_status(text)
         QMessageBox.warning(
-            self, self.strings["recommended_error_title"], text,
+            self,
+            self.strings["recommended_error_title"],
+            text,
         )
 
     def _on_worker_finished(self) -> None:

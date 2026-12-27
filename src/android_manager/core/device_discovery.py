@@ -24,7 +24,9 @@ def _is_lan_ipv4(address: str) -> bool:
         return False
     if ip.version != 4:
         return False
-    return not (ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified)
+    return not (
+        ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified
+    )
 
 
 def local_ipv4_addresses() -> List[str]:
@@ -139,8 +141,7 @@ def scan_hosts_for_port(
     pool = ThreadPoolExecutor(max_workers=min(max_workers, len(candidates)))
     try:
         futures = {
-            pool.submit(_probe_host, host, port, timeout): host
-            for host in candidates
+            pool.submit(_probe_host, host, port, timeout): host for host in candidates
         }
         for future in as_completed(futures):
             if stop_requested is not None and stop_requested():

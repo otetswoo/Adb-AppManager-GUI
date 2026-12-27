@@ -63,9 +63,7 @@ def download_uad_lists(
     url: str = UAD_SOURCE_URL, timeout: int = DOWNLOAD_TIMEOUT
 ) -> List[dict]:
     """Download and validate the UAD list from its upstream source."""
-    request = urllib.request.Request(
-        url, headers={"User-Agent": "Android-App-Manager"}
-    )
+    request = urllib.request.Request(url, headers={"User-Agent": "Android-App-Manager"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         raw = response.read(MAX_UAD_BYTES + 1)
     if not raw:
@@ -121,10 +119,10 @@ class UADLoader:
         """
         here = Path(__file__).resolve()
         possible_paths = [
-            user_uad_path(),                               # downloaded update
-            here.parent / "uad_lists.json",                # next to the module
-            here.parents[2] / "uad_lists.json",            # package root (installed layout)
-            here.parents[3] / "uad_lists.json",            # repository root
+            user_uad_path(),  # downloaded update
+            here.parent / "uad_lists.json",  # next to the module
+            here.parents[2] / "uad_lists.json",  # package root (installed layout)
+            here.parents[3] / "uad_lists.json",  # repository root
             Path("data") / "uad_lists.json",
         ]
 

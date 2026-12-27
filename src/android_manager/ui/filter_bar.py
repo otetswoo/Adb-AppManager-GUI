@@ -76,8 +76,12 @@ class FilterBar(QWidget):
         self.status_filter.blockSignals(True)
         self.status_filter.clear()
         self.status_filter.addItem(strings.get("status_all", "All statuses"), "all")
-        self.status_filter.addItem(strings.get("stat_en", STATUS_ENABLED), STATUS_ENABLED)
-        self.status_filter.addItem(strings.get("stat_dis", STATUS_DISABLED), STATUS_DISABLED)
+        self.status_filter.addItem(
+            strings.get("stat_en", STATUS_ENABLED), STATUS_ENABLED
+        )
+        self.status_filter.addItem(
+            strings.get("stat_dis", STATUS_DISABLED), STATUS_DISABLED
+        )
         self._restore_combo(self.status_filter, status_data)
         self.status_filter.blockSignals(False)
 

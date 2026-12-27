@@ -181,9 +181,7 @@ class CameraPanel(QFrame):
         grid.addLayout(record_row, 7, 1)
 
         self.v4l2_check = QCheckBox(s["camera_v4l2_label"])
-        self.v4l2_check.setChecked(
-            self._v4l2_supported and bool(self._v4l2_devices)
-        )
+        self.v4l2_check.setChecked(self._v4l2_supported and bool(self._v4l2_devices))
         self.v4l2_check.setEnabled(self._v4l2_supported)
         self.v4l2_check.toggled.connect(self._update_dependent_controls)
         self.v4l2_check.toggled.connect(self._update_v4l2_hint)
@@ -299,9 +297,7 @@ class CameraPanel(QFrame):
         self.audio_source_combo.setEnabled(idle and audio_on)
         self.listen_check.setEnabled(idle and audio_on)
         self.v4l2_edit.setEnabled(
-            idle
-            and self._v4l2_supported
-            and self.v4l2_check.isChecked()
+            idle and self._v4l2_supported and self.v4l2_check.isChecked()
         )
         self._update_v4l2_hint()
 
@@ -377,9 +373,7 @@ class CameraPanel(QFrame):
     def command_preview(self) -> str:
         """Return the scrcpy command that would be started (for diagnostics)."""
         options = self._collect_options()
-        return " ".join(
-            build_camera_command(options, scrcpy_binary() or "scrcpy")
-        )
+        return " ".join(build_camera_command(options, scrcpy_binary() or "scrcpy"))
 
     # -- starting / stopping ----------------------------------------------
     def start_camera(self) -> None:
