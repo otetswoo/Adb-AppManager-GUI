@@ -116,6 +116,7 @@ def test_ui_discover_shows_addresses_and_connects(qapp, monkeypatch):
         return None
 
     monkeypatch.setattr(AdbController, "discover_wifi_devices", fake_discover)
+    monkeypatch.setattr(AdbController, "get_devices", lambda self, *a, **kw: None)
     monkeypatch.setattr(
         AdbController, "get_device_properties", lambda self, *a, **kw: None
     )
