@@ -4,7 +4,7 @@ from PyQt5.QtCore import QPoint, Qt
 
 from src.android_manager.core.adb_controller import AdbController
 from src.android_manager.ui.main_window import MainWindow, WindowRoot
-from src.android_manager.utils.constants import THEME_DARK
+from src.android_manager.utils.constants import APP_VERSION, THEME_DARK
 from src.android_manager.utils.themes import THEMES, build_stylesheet
 
 
@@ -27,6 +27,7 @@ def test_main_window_has_adwaita_frameless_frame(qapp, monkeypatch):
         assert window.window_frame.objectName() == "windowFrame"
         assert window.header_bar.objectName() == "headerBar"
         assert window.status_bar.objectName() == "statusBar"
+        assert window.version_label.text() == f"v{APP_VERSION}"
         assert isinstance(window.centralWidget(), WindowRoot)
 
         strings = window.strings
@@ -64,6 +65,27 @@ def test_window_root_detects_resize_edges(qapp, monkeypatch):
         bottom = root._edges_at(QPoint(200, 299))
         assert bottom == Qt.BottomEdge
         assert root._edges_at(QPoint(200, 150)) == 0
+    finally:
+        window.close()
+
+
+def test_window_root_update_cursor_handles_all_edges(qapp, monkeypatch):
+    window = _window(qapp, monkeypatch)
+    try:
+        root = window.centralWidget()
+        root.resize(400, 300)
+        for pos in (
+            QPoint(200, 150),
+            QPoint(0, 150),
+            QPoint(399, 150),
+            QPoint(200, 0),
+            QPoint(200, 299),
+            QPoint(0, 0),
+            QPoint(399, 0),
+            QPoint(0, 299),
+            QPoint(399, 299),
+        ):
+            root._update_cursor(root._edges_at(pos))
     finally:
         window.close()
 

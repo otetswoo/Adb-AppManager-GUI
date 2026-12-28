@@ -20,7 +20,7 @@ The status bar shows the current operation, loaded item counts, batch progress a
 
 Wireless devices already connected (`adb connect host:port`) are listed alongside USB devices. Wireless debugging or a previous `adb tcpip 5555` may be required on the phone.
 
-To avoid typing the IP address manually, press **Find in network**: the application queries mDNS announcements of wireless debugging (`adb mdns services`, Android 11+ with Wireless debugging enabled) and scans the local `/24` subnet for the default ADB port `5555` (devices after `adb tcpip 5555`). Discovered addresses are shown in a list below the Wi-Fi bar; click an address to connect. Manual IP/port entry remains available for devices that do not respond to discovery (for example, on networks with client isolation).
+To avoid typing the IP address manually, press **Find in network**: the application queries mDNS announcements of wireless debugging (`adb mdns services`, Android 11+ with Wireless debugging enabled) and scans the local subnet (matching the interface netmask) for the default ADB port `5555` (devices after `adb tcpip 5555`). Discovered addresses are shown in a list below the Wi-Fi bar; click an address to connect. Manual IP/port entry remains available for devices that do not respond to discovery (for example, on networks with client isolation).
 
 ## Applications
 

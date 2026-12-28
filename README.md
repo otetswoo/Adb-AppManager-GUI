@@ -66,7 +66,7 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 **📱 Devices**
 - Home screen shows cards for devices connected over USB or already paired via `adb connect`: brand, model, Android version, serial number and a USB or Wi-Fi badge.
 - **Refresh** rescans devices; a Wi-Fi bar on the same screen connects to a device with `adb connect` right from the application.
-- **Find in network** discovers Wi-Fi ADB devices via mDNS (Android 11+ wireless debugging) and by scanning the local `/24` subnet on port `5555`, then connects to the selected address with one click; manual IP entry remains available.
+- **Find in network** discovers Wi-Fi ADB devices via mDNS (Android 11+ wireless debugging) and by scanning the local subnet (matching the interface netmask) on port `5555`, then connects to the selected address with one click; manual IP entry remains available.
 
 **🧩 Application list**
 - Columns: application name (read from the APK manifest (AndroidManifest.xml) and resources on the device, cached in `~/.cache/adb-app-manager/labels.json`), package name, status icon (green check — enabled, red minus — disabled) and type icon (chip — system, person — user); both icons show tooltips on hover.

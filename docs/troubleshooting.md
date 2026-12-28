@@ -5,7 +5,7 @@
 - Check that `adb devices` in a terminal lists it as `device`, not `unauthorized` or `offline`.
 - For `unauthorized`, confirm the authorization prompt on the phone screen; if it does not appear, revoke USB debugging authorizations in Developer options and reconnect.
 - For `offline`, replug the cable or run `adb kill-server && adb start-server`.
-- Wireless devices must be connected with `adb connect host:port` (or through the mirroring dialog); the application does not scan the local network itself.
+- Wireless devices can be connected manually with `adb connect host:port` (or through the mirroring dialog) or found with **Find in network** on the Devices screen (mDNS and a scan of the local subnet on port `5555`).
 
 ## "ADB not found"
 

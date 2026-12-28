@@ -26,6 +26,7 @@ from ..data.uad_loader import UADLoader
 from ..utils.constants import (
     APP_ID,
     APP_NAME,
+    APP_VERSION,
     LANG_AUTO,
     LANG_EN,
     LANG_RU,
@@ -200,23 +201,27 @@ class WindowRoot(QWidget):
         edges = 0
         margin = self.RESIZE_MARGIN
         if pos.x() <= margin:
-            edges |= Qt.LeftEdge
+            edges |= int(Qt.LeftEdge)
         elif pos.x() >= self.width() - margin:
-            edges |= Qt.RightEdge
+            edges |= int(Qt.RightEdge)
         if pos.y() <= margin:
-            edges |= Qt.TopEdge
+            edges |= int(Qt.TopEdge)
         elif pos.y() >= self.height() - margin:
-            edges |= Qt.BottomEdge
+            edges |= int(Qt.BottomEdge)
         return edges
 
     def _update_cursor(self, edges: int) -> None:
-        if edges in (Qt.LeftEdge | Qt.TopEdge, Qt.RightEdge | Qt.BottomEdge):
+        left = int(Qt.LeftEdge)
+        right = int(Qt.RightEdge)
+        top = int(Qt.TopEdge)
+        bottom = int(Qt.BottomEdge)
+        if edges in (left | top, right | bottom):
             self.setCursor(Qt.SizeFDiagCursor)
-        elif edges in (Qt.RightEdge | Qt.TopEdge, Qt.LeftEdge | Qt.BottomEdge):
+        elif edges in (right | top, left | bottom):
             self.setCursor(Qt.SizeBDiagCursor)
-        elif edges & (Qt.LeftEdge | Qt.RightEdge):
+        elif edges & (left | right):
             self.setCursor(Qt.SizeHorCursor)
-        elif edges & (Qt.TopEdge | Qt.BottomEdge):
+        elif edges & (top | bottom):
             self.setCursor(Qt.SizeVerCursor)
         else:
             self.unsetCursor()
@@ -228,7 +233,7 @@ class WindowRoot(QWidget):
                 handle = self._window.windowHandle()
                 if handle is not None and hasattr(handle, "startSystemResize"):
                     try:
-                        if handle.startSystemResize(edges):
+                        if handle.startSystemResize(Qt.Edges(edges)):
                             event.accept()
                             return
                     except Exception:
@@ -411,6 +416,10 @@ class MainWindow(QMainWindow):
         self.progress_bar.setFixedWidth(220)
         self.progress_bar.setVisible(False)
         status_layout.addWidget(self.progress_bar, 0, Qt.AlignVCenter)
+        self.version_label = QLabel(f"v{APP_VERSION}")
+        self.version_label.setObjectName("dimLabel")
+        self.version_label.setToolTip(APP_NAME)
+        status_layout.addWidget(self.version_label, 0, Qt.AlignVCenter)
         root.addWidget(self.status_bar)
 
     def _apply_window_icon(self) -> None:

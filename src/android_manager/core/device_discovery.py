@@ -3,9 +3,10 @@
 import ipaddress
 import shutil
 import socket
+import struct
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Callable, List, Optional, Sequence, Set
+from typing import Callable, Dict, List, Optional, Sequence, Set
 
 from PyQt5.QtCore import QThread, pyqtSignal
 
@@ -14,6 +15,8 @@ from ..utils.validators import validate_wifi_address
 
 MDNS_HEADER = "list of discovered mdns services"
 SCAN_PREFIX = 24
+SIOCGIFADDR = 0x8915
+SIOCGIFNETMASK = 0x891B
 
 
 def _is_lan_ipv4(address: str) -> bool:
@@ -52,6 +55,42 @@ def local_ipv4_addresses() -> List[str]:
     finally:
         sock.close()
     return sorted(addresses)
+
+
+def interface_ipv4_prefixes() -> Dict[str, int]:
+    """Return ``address -> prefix length`` for local IPv4 interfaces."""
+    prefixes: Dict[str, int] = {}
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - non-POSIX platforms
+        return prefixes
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        for _, name in socket.if_nameindex():
+            request = struct.pack("256s", name.encode("utf-8")[:15])
+            try:
+                address = socket.inet_ntoa(
+                    fcntl.ioctl(sock.fileno(), SIOCGIFADDR, request)[20:24]
+                )
+                netmask = socket.inet_ntoa(
+                    fcntl.ioctl(sock.fileno(), SIOCGIFNETMASK, request)[20:24]
+                )
+            except OSError:
+                continue
+            if not _is_lan_ipv4(address):
+                continue
+            try:
+                network = ipaddress.ip_network(
+                    f"{address}/{netmask}", strict=False
+                )
+            except ValueError:
+                continue
+            prefixes[address] = network.prefixlen
+    except OSError:  # pragma: no cover - defensive
+        pass
+    finally:
+        sock.close()
+    return prefixes
 
 
 def subnet_hosts(address: str, prefix: int = SCAN_PREFIX) -> List[str]:
@@ -167,19 +206,21 @@ def scan_subnet_for_port(
     max_workers: int = 64,
     stop_requested: Optional[Callable[[], bool]] = None,
 ) -> List[str]:
-    """Scan /24 subnets of local IPv4 ``addresses`` for open ADB TCP ports."""
+    """Scan IPv4 subnets of local ``addresses`` for open ADB TCP ports."""
+    prefixes = interface_ipv4_prefixes()
     seen_subnets: Set[str] = set()
     hosts: List[str] = []
     for address in addresses:
+        prefix = prefixes.get(address, SCAN_PREFIX)
         try:
-            network = ipaddress.ip_network(f"{address}/{SCAN_PREFIX}", strict=False)
+            network = ipaddress.ip_network(f"{address}/{prefix}", strict=False)
         except ValueError:
             continue
         key = str(network)
         if key in seen_subnets:
             continue
         seen_subnets.add(key)
-        for host in subnet_hosts(address):
+        for host in subnet_hosts(address, prefix):
             if host != address and host not in hosts:
                 hosts.append(host)
     return scan_hosts_for_port(

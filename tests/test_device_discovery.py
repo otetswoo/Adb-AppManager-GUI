@@ -10,6 +10,7 @@ from src.android_manager.core.device_discovery import (
     discover_wifi_devices,
     parse_mdns_services,
     scan_hosts_for_port,
+    scan_subnet_for_port,
     subnet_hosts,
 )
 from src.android_manager.core.adb_controller import AdbController
@@ -44,6 +45,45 @@ def test_subnet_hosts_returns_usable_addresses():
     assert hosts[0] == "192.168.1.1"
     assert hosts[-1] == "192.168.1.254"
     assert "192.168.1.50" in hosts
+
+
+def test_interface_ipv4_prefixes_reads_netmask(monkeypatch):
+    import fcntl
+
+    real_ioctl = fcntl.ioctl
+
+    def fake_ioctl(fd, request, arg):
+        if request == device_discovery.SIOCGIFADDR:
+            return b"\x00" * 20 + socket.inet_aton("10.183.29.196") + b"\x00" * 232
+        if request == device_discovery.SIOCGIFNETMASK:
+            return b"\x00" * 20 + socket.inet_aton("255.255.252.0") + b"\x00" * 232
+        return real_ioctl(fd, request, arg)
+
+    monkeypatch.setattr(
+        device_discovery.socket, "if_nameindex", lambda: [(1, "wlp2s0")]
+    )
+    monkeypatch.setattr(fcntl, "ioctl", fake_ioctl)
+    assert device_discovery.interface_ipv4_prefixes() == {"10.183.29.196": 22}
+
+
+def test_scan_subnet_for_port_scans_interface_subnet(monkeypatch):
+    monkeypatch.setattr(
+        device_discovery,
+        "interface_ipv4_prefixes",
+        lambda: {"10.183.29.196": 22},
+    )
+    probed = []
+
+    def fake_scan(hosts, port=5555, timeout=0.25, max_workers=64,
+                  stop_requested=None):
+        probed.extend(hosts)
+        return [h for h in hosts if h == "10.183.28.42"]
+
+    monkeypatch.setattr(device_discovery, "scan_hosts_for_port", fake_scan)
+    found = scan_subnet_for_port(["10.183.29.196"])
+    assert found == ["10.183.28.42"]
+    assert len(probed) == 1021
+    assert "10.183.29.196" not in probed
 
 
 def test_scan_hosts_for_port_finds_open_port():

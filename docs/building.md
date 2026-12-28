@@ -61,7 +61,7 @@ Requirements: `dpkg-deb`. Run:
 bash scripts/build_deb.sh
 ```
 
-Result: `releases/adb-appmanager-gui_0.9.0_all.deb`. Final packages are written to `releases/`, intermediate build files to `build/`. The application is installed to `/opt/adb-appmanager-gui`, with `/usr/bin/adb-appmanager`, a desktop entry and a 256×256 icon.
+Result: `releases/adb-appmanager-gui_0.9.1_all.deb`. Final packages are written to `releases/`, intermediate build files to `build/`. The application is installed to `/opt/adb-appmanager-gui`, with `/usr/bin/adb-appmanager`, a desktop entry and a 256×256 icon.
 
 ### RPM
 
@@ -71,7 +71,7 @@ Requirements: `rpmbuild`. Run:
 bash scripts/build_rpm.sh
 ```
 
-Result: `releases/adb-appmanager-gui-0.9.0-1.noarch.rpm`.
+Result: `releases/adb-appmanager-gui-0.9.1-1.noarch.rpm`.
 
 ### Both
 

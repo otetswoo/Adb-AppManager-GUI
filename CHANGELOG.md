@@ -4,6 +4,18 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] — 2026-12-28
+
+### Added
+- Application version is now shown in the bottom-right corner of the status bar.
+
+### Fixed
+- Fixed a crash (SIGABRT) when moving the mouse or resizing the frameless window near its edges: `WindowRoot._update_cursor()` mixed `int` and `Qt.Edges` flags.
+- **Find in network** now scans the local subnet using the actual interface netmask instead of a hardcoded `/24`, so ADB devices on larger subnets (for example `/22`) are discovered.
+
+### Changed
+- Documentation updated to describe subnet discovery using the interface netmask.
+
 ## [0.9.0] — 2026-12-27
 
 ### Added
