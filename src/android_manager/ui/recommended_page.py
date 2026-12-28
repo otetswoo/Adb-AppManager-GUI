@@ -25,6 +25,7 @@ from ..core.recommended_apps import (
     RecommendedInstallWorker,
     apps_for_category,
 )
+from ..utils.threads import stop_thread
 
 
 class RecommendedPage(QWidget):
@@ -304,5 +305,11 @@ class RecommendedPage(QWidget):
             worker.deleteLater()
 
     def shutdown(self) -> None:
-        if self._worker is not None and self._worker.isRunning():
-            self._worker.wait(2000)
+        worker = self._worker
+        self._worker = None
+        if worker is not None:
+            try:
+                worker.finished.disconnect(self._on_worker_finished)
+            except TypeError:
+                pass
+            stop_thread(worker, timeout_ms=2000)

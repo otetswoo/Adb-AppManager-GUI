@@ -22,6 +22,7 @@ from ..core.scrcpy_controller import (
     CameraOptions,
     ScrcpySession,
     build_camera_command,
+    device_android_version,
     scrcpy_binary,
     scrcpy_supports_v4l2,
     v4l2loopback_devices,
@@ -50,6 +51,7 @@ class CameraPanel(QFrame):
         self._options_enabled = True
         self._v4l2_supported = False
         self._v4l2_devices = []
+        self._session_log = []
         self.setObjectName("mirrorPanel")
         self._detect_v4l2()
         self._build_ui()
@@ -393,14 +395,38 @@ class CameraPanel(QFrame):
             if not Path(sink).exists():
                 self._set_status(self.strings["camera_v4l2_hint"])
                 return
+        sdk, release = device_android_version(self.device)
+        if sdk is not None and sdk < 31:
+            self._set_status(
+                self.strings["camera_android_too_old"].format(release or sdk)
+            )
+            return
         self._start_session()
+
+    def _on_session_log(self, line: str) -> None:
+        self._session_log.append(line)
+        if len(self._session_log) > 100:
+            del self._session_log[:-100]
+
+    def _last_error_line(self) -> str:
+        for line in reversed(self._session_log):
+            text = line.strip()
+            lowered = text.lower()
+            if text and (
+                "error" in lowered or "not supported" in lowered or "failed" in lowered
+            ):
+                return text
+        return ""
 
     def _start_session(self) -> None:
         self._stop_session()
+        self._session_log = []
         options = self._collect_options()
         session = ScrcpySession(
             options, parent=self, command_builder=build_camera_command
         )
+        if hasattr(session, "log"):
+            session.log.connect(self._on_session_log)
         session.started_session.connect(self._on_started)
         session.failed.connect(self._on_failed)
         session.finished_session.connect(self._on_finished)
@@ -454,7 +480,11 @@ class CameraPanel(QFrame):
         if self._stop_requested:
             self._set_status(self.strings["camera_stopped"])
         else:
-            self._set_status(self.strings["camera_finished"].format(code))
+            detail = self._last_error_line()
+            if detail:
+                self._set_status(self.strings["camera_failed"].format(detail))
+            else:
+                self._set_status(self.strings["camera_finished"].format(code))
 
     def _on_failed(self, message: str) -> None:
         if self.sender() is not self._session:

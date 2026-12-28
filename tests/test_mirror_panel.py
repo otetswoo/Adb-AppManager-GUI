@@ -115,6 +115,7 @@ def test_mirror_panel_keyboard_layout_actions(qapp, monkeypatch):
 
 
 class _FakeSession(QObject):
+    log = pyqtSignal(str)
     started_session = pyqtSignal()
     failed = pyqtSignal(str)
     finished_session = pyqtSignal(int)
@@ -175,6 +176,37 @@ def test_mirror_panel_start_and_stop(qapp, monkeypatch):
         panel.auto_quality_check.setChecked(False)
         assert panel.bitrate_combo.isEnabled()
         assert panel.size_combo.isEnabled()
+    finally:
+        panel.close()
+
+
+def test_mirror_panel_retries_with_software_encoder(qapp, monkeypatch):
+    from PyQt5.QtTest import QTest
+
+    _FakeSession.instances = []
+    monkeypatch.setattr(mp, "ScrcpySession", _FakeSession)
+    panel = _panel(monkeypatch)
+    try:
+        panel.show_btn.click()
+        first = _FakeSession.instances[-1]
+        assert first.options.video_encoder == ""
+        first.log.emit("[server] DEBUG: Using video encoder: 'OMX.MTK.VIDEO.ENCODER.AVC'")
+        first.log.emit(
+            "[server] ERROR: Encoding error: android.media.MediaCodec$CodecException: start failed"
+        )
+        first.finished_session.emit(2)
+        qapp.processEvents()
+        assert panel.status_label.text() == get_strings("en")[
+            "mirror_retrying_software"
+        ]
+        QTest.qWait(250)
+        assert len(_FakeSession.instances) == 2
+        second = _FakeSession.instances[-1]
+        assert second.options.video_encoder == "OMX.google.h264.encoder"
+        assert panel._active is True
+        assert panel.status_label.text() == get_strings("en")[
+            "mirror_running_software"
+        ]
     finally:
         panel.close()
 

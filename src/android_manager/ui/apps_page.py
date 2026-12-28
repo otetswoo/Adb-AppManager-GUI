@@ -32,6 +32,7 @@ from ..core.apk_labels import (
 from ..data.uad_loader import UADLoader, UADUpdateWorker
 from ..utils.constants import THEME_DARK, TYPE_SYSTEM
 from ..utils.themes import THEMES
+from ..utils.threads import stop_thread
 from .batch_dialog import BatchInputDialog
 from .filter_bar import FilterBar
 from .info_panel import InfoPanel
@@ -412,9 +413,7 @@ class AppsPage(QWidget):
         worker = self._label_worker
         self._label_worker = None
         if worker is not None:
-            worker.cancel()
-            if worker.isRunning():
-                worker.wait(1500)
+            stop_thread(worker, timeout_ms=1500)
 
     # -- batch input ------------------------------------------------------
     def _open_batch_dialog(self) -> None:
@@ -687,6 +686,12 @@ class AppsPage(QWidget):
         self._stop_label_worker()
         if self._batch_worker is not None and self._batch_worker.isRunning():
             self._batch_worker.cancel()
-        if self._uad_worker is not None and self._uad_worker.isRunning():
-            self._uad_worker.wait(2000)
+        worker = self._uad_worker
+        self._uad_worker = None
+        if worker is not None:
+            try:
+                worker.finished.disconnect(self._on_uad_update_finished)
+            except TypeError:
+                pass
+            stop_thread(worker, timeout_ms=2000)
         self.recommended_page.shutdown()

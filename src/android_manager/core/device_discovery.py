@@ -5,7 +5,9 @@ import shutil
 import socket
 import struct
 import subprocess
+import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Set
 
 from PyQt5.QtCore import QThread, pyqtSignal
@@ -97,14 +99,22 @@ def subnet_hosts(address: str, prefix: int = SCAN_PREFIX) -> List[str]:
     return [str(host) for host in network.hosts()]
 
 
-def parse_mdns_services(output: str) -> List[str]:
-    """Extract connect addresses from ``adb mdns services`` output.
+@dataclass(frozen=True)
+class DiscoveredDevice:
+    """Device address found on the local network and its display name."""
+
+    address: str
+    name: str = ""
+
+
+def parse_mdns_devices(output: str) -> List[DiscoveredDevice]:
+    """Parse ``adb mdns services`` output into address + service name entries.
 
     Wireless debugging on Android 11+ advertises an ``_adb-tls-connect._tcp``
     service; the pairing service is skipped because it accepts only the pairing
     code. Additional third-party ``_adb._tcp`` services are accepted too.
     """
-    addresses: List[str] = []
+    devices: List[DiscoveredDevice] = []
     seen: Set[str] = set()
     for raw_line in (output or "").splitlines():
         line = raw_line.strip()
@@ -113,11 +123,14 @@ def parse_mdns_services(output: str) -> List[str]:
         tokens = line.split()
         address = None
         service = None
+        name = ""
         for token in tokens:
             if validate_wifi_address(token):
                 address = token
             elif token.startswith("_"):
                 service = token
+            elif not name:
+                name = token
         if not address or address in seen:
             continue
         lowered_service = (service or "").lower()
@@ -127,11 +140,19 @@ def parse_mdns_services(output: str) -> List[str]:
         elif "pairing" in line.lower():
             continue
         seen.add(address)
-        addresses.append(address)
-    return addresses
+        devices.append(DiscoveredDevice(address=address, name=name))
+    return devices
 
 
-def query_mdns_services(timeout: float = 5.0) -> str:
+def parse_mdns_services(output: str) -> List[str]:
+    """Extract connect addresses from ``adb mdns services`` output."""
+    return [device.address for device in parse_mdns_devices(output)]
+
+
+def query_mdns_services(
+    timeout: float = 5.0,
+    stop_requested: Optional[Callable[[], bool]] = None,
+) -> str:
     """Run ``adb mdns services`` and return its combined output.
 
     Returns an empty string when ADB is unavailable, the command failed or
@@ -141,15 +162,127 @@ def query_mdns_services(timeout: float = 5.0) -> str:
     if not adb:
         return ""
     try:
-        result = subprocess.run(
+        process = subprocess.Popen(
             [adb, "mdns", "services"],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+    except OSError:
+        return ""
+    deadline = time.monotonic() + timeout
+    try:
+        while process.poll() is None:
+            if stop_requested is not None and stop_requested():
+                process.kill()
+                break
+            if time.monotonic() >= deadline:
+                process.kill()
+                break
+            time.sleep(0.05)
+        stdout, stderr = process.communicate(timeout=1)
+    except Exception:
+        try:
+            process.kill()
+            process.communicate(timeout=1)
+        except Exception:
+            pass
+        return ""
+    return (stdout or "") + (stderr or "")
+
+
+def _run_adb(args: Sequence[str], timeout: float = 4.0) -> str:
+    adb = shutil.which("adb")
+    if not adb:
+        return ""
+    try:
+        result = subprocess.run(
+            [adb, *args],
             capture_output=True,
             text=True,
             timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired):
         return ""
-    return (result.stdout or "") + (result.stderr or "")
+    return ((result.stdout or "") + (result.stderr or "")).strip()
+
+
+def _clean_getprop(output: str) -> str:
+    line = output.strip().splitlines()[0] if output.strip() else ""
+    lowered = line.lower()
+    if not line or "error" in lowered or "not found" in lowered:
+        return ""
+    return line
+
+
+def _format_device_name(brand: str, model: str) -> str:
+    brand = (brand or "").strip()
+    model = (model or "").strip()
+    if brand and model and brand.lower() not in model.lower():
+        return f"{brand} {model}"
+    return model or brand
+
+
+def _read_adb_device_name(address: str) -> str:
+    model = _clean_getprop(
+        _run_adb(["-s", address, "shell", "getprop", "ro.product.model"], timeout=3)
+    )
+    if not model:
+        return ""
+    brand = _clean_getprop(
+        _run_adb(
+            ["-s", address, "shell", "getprop", "ro.product.manufacturer"],
+            timeout=2,
+        )
+    )
+    return _format_device_name(brand, model)
+
+
+def _connected_adb_serials() -> Set[str]:
+    output = _run_adb(["devices"], timeout=4)
+    serials: Set[str] = set()
+    for line in output.splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "device":
+            serials.add(parts[0])
+    return serials
+
+
+def resolve_device_names(
+    devices: Sequence[DiscoveredDevice],
+    stop_requested: Optional[Callable[[], bool]] = None,
+) -> List[DiscoveredDevice]:
+    """Ask ADB for model names of discovered devices.
+
+    A device that is not connected yet is connected only for the lookup and
+    disconnected again, so discovery does not change connectivity state.
+    """
+    if not devices:
+        return []
+    connected = _connected_adb_serials()
+    resolved: List[DiscoveredDevice] = []
+    for index, device in enumerate(devices):
+        if stop_requested is not None and stop_requested():
+            resolved.extend(devices[index:])
+            break
+        was_connected = device.address in connected
+        name = ""
+        if not was_connected:
+            output = _run_adb(["connect", device.address], timeout=4)
+            lowered = output.lower()
+            if "connected to" not in lowered and "already connected" not in lowered:
+                output = ""
+        if was_connected or output:
+            name = _read_adb_device_name(device.address)
+        if not was_connected and output:
+            _run_adb(["disconnect", device.address], timeout=3)
+        resolved.append(
+            DiscoveredDevice(
+                address=device.address,
+                name=name or device.name,
+            )
+        )
+    return resolved
 
 
 def _probe_host(host: str, port: int, timeout: float) -> bool:
@@ -236,19 +369,23 @@ def discover_wifi_devices(
     mdns_timeout: float = 5.0,
     connect_timeout: float = 0.25,
     stop_requested: Optional[Callable[[], bool]] = None,
-) -> List[str]:
+    resolve_names: bool = True,
+) -> List[DiscoveredDevice]:
     """Find ADB Wi-Fi devices via mDNS and an optional local subnet scan."""
-    addresses: List[str] = []
+    devices: List[DiscoveredDevice] = []
     seen: Set[str] = set()
 
-    def add(address: str) -> None:
+    def add(address: str, name: str = "") -> None:
         if address not in seen:
             seen.add(address)
-            addresses.append(address)
+            devices.append(DiscoveredDevice(address=address, name=name))
 
     if stop_requested is None or not stop_requested():
-        for address in parse_mdns_services(query_mdns_services(timeout=mdns_timeout)):
-            add(address)
+        output = query_mdns_services(
+            timeout=mdns_timeout, stop_requested=stop_requested
+        )
+        for device in parse_mdns_devices(output):
+            add(device.address, device.name)
 
     if scan_subnet and (stop_requested is None or not stop_requested()):
         local_addresses = local_ipv4_addresses()
@@ -260,7 +397,9 @@ def discover_wifi_devices(
         )
         for host in hosts:
             add(f"{host}:{port}")
-    return addresses
+    if resolve_names and (stop_requested is None or not stop_requested()):
+        devices = resolve_device_names(devices, stop_requested=stop_requested)
+    return devices
 
 
 class DeviceDiscoveryWorker(QThread):

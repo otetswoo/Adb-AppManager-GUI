@@ -61,7 +61,7 @@ UI-тесты идут без экрана через платформенный
 bash scripts/build_deb.sh
 ```
 
-Результат: `releases/adb-appmanager-gui_0.9.1_all.deb`. Готовые пакеты сохраняются в каталог `releases/`, промежуточные файлы сборки — в `build/`. Приложение ставится в `/opt/adb-appmanager-gui`, добавляются `/usr/bin/adb-appmanager`, запись в меню и значок 256×256.
+Результат: `releases/adb-appmanager-gui_0.9.2_all.deb`. Готовые пакеты сохраняются в каталог `releases/`, промежуточные файлы сборки — в `build/`. Приложение ставится в `/opt/adb-appmanager-gui`, добавляются `/usr/bin/adb-appmanager`, запись в меню и значок 256×256.
 
 ### RPM
 
@@ -71,7 +71,7 @@ bash scripts/build_deb.sh
 bash scripts/build_rpm.sh
 ```
 
-Результат: `releases/adb-appmanager-gui-0.9.1-1.noarch.rpm`.
+Результат: `releases/adb-appmanager-gui-0.9.2-1.noarch.rpm`.
 
 ### Оба пакета
 

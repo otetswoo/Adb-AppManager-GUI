@@ -66,7 +66,7 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 **📱 Devices**
 - Home screen shows cards for devices connected over USB or already paired via `adb connect`: brand, model, Android version, serial number and a USB or Wi-Fi badge.
 - **Refresh** rescans devices; a Wi-Fi bar on the same screen connects to a device with `adb connect` right from the application.
-- **Find in network** discovers Wi-Fi ADB devices via mDNS (Android 11+ wireless debugging) and by scanning the local subnet (matching the interface netmask) on port `5555`, then connects to the selected address with one click; manual IP entry remains available.
+- **Find in network** discovers Wi-Fi ADB devices via mDNS (Android 11+ wireless debugging) and by scanning the local subnet (matching the interface netmask) on port `5555`; each result shows the device model/name and address, and clicking the row or its **Connect** button connects to the device. Manual IP entry remains available.
 
 **🧩 Application list**
 - Columns: application name (read from the APK manifest (AndroidManifest.xml) and resources on the device, cached in `~/.cache/adb-app-manager/labels.json`), package name, status icon (green check — enabled, red minus — disabled) and type icon (chip — system, person — user); both icons show tooltips on hover.
@@ -97,12 +97,13 @@ On the device, enable **Developer options → USB debugging** and confirm the au
 - The **Device screen** panel is shown directly on the device page: press **Show** to launch [scrcpy](https://github.com/Genymobile/scrcpy) in a separate window; the **⚙** button expands or collapses the mirroring options.
 - While mirroring is running **Show** changes to **Stop**; stopping the session or closing the scrcpy window ends it and restores the saved device power settings.
 - Options are collapsed by default: turn the phone screen off, keep the device awake, audio playback, show touches, auto quality by connection (USB: 8M / 1080p, Wi-Fi: 2M / 720p; enabled by default), video bitrate and max size. Changes apply to the next start; options are disabled while mirroring is running.
+- If the device hardware video encoder fails to start (seen on some Android 9 panels), the app automatically retries with the software H.264 encoder and shows scrcpy's error message if the retry fails too.
 - Mirroring works in a normal Wayland or X11 session — no `xdotool`, `wmctrl` or X11 plugin is required.
 - Keyboard and mouse control work in the scrcpy window, as in the author's standalone scripts.
 - UHID/SDK keyboard mode selection, buttons to open Android physical keyboard settings and switch the device layout (Ctrl+Space).
 
 **📷 Webcam**
-- The **Webcam** panel on the device page uses the phone camera through scrcpy: preview in a separate window, back/front camera choice, resolution and frame rate.
+- The **Webcam** panel on the device page uses the phone camera through scrcpy: preview in a separate window, back/front camera choice, resolution and frame rate. Camera capture through scrcpy requires Android 12+; older devices show a clear explanation.
 - Audio capture with a selectable source (device microphone or device audio), a separate **Play on PC** checkbox and optional recording with or without audio.
 - Virtual Linux webcam output via `v4l2loopback` (`--v4l2-sink`) when scrcpy supports it and the `v4l2loopback` module is loaded.
 

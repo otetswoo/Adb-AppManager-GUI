@@ -284,7 +284,14 @@ STRINGS = {
         "mirror_btn_show": "Показать",
         "mirror_btn_stop": "Остановить",
         "mirror_starting": "Запуск трансляции…",
+        "mirror_retrying_software": (
+            "Аппаратный кодировщик не запустился, "
+            "повторяю с программным кодировщиком…"
+        ),
         "mirror_running_separate": "Трансляция запущена в отдельном окне",
+        "mirror_running_software": (
+            "Трансляция запущена в отдельном окне (программный кодировщик)"
+        ),
         "mirror_finished": "Трансляция завершена (код {})",
         "mirror_failed": "Ошибка запуска: {}",
         "mirror_no_scrcpy": (
@@ -340,6 +347,10 @@ STRINGS = {
         "camera_finished": "Камера остановлена (код {})",
         "camera_stopped": "Камера остановлена",
         "camera_failed": "Не удалось запустить камеру: {}",
+        "camera_android_too_old": (
+            "Камера недоступна: устройство работает на Android {}. "
+            "Захват камеры через scrcpy поддерживается только в Android 12+."
+        ),
         "camera_no_scrcpy": "scrcpy не найден. Установите пакет scrcpy.",
         "camera_no_device": "Устройство не выбрано",
     },
@@ -609,7 +620,13 @@ STRINGS = {
         "mirror_btn_show": "Show",
         "mirror_btn_stop": "Stop",
         "mirror_starting": "Starting mirroring…",
+        "mirror_retrying_software": (
+            "Hardware encoder failed, retrying with the software encoder…"
+        ),
         "mirror_running_separate": "Mirroring in a separate window",
+        "mirror_running_software": (
+            "Mirroring in a separate window (software encoder)"
+        ),
         "mirror_finished": "Mirroring finished (code {})",
         "mirror_failed": "Failed to start: {}",
         "mirror_no_scrcpy": "scrcpy not found. Install the scrcpy package to mirror the screen.",
@@ -662,6 +679,10 @@ STRINGS = {
         "camera_finished": "Camera stopped (code {})",
         "camera_stopped": "Camera stopped",
         "camera_failed": "Failed to start camera: {}",
+        "camera_android_too_old": (
+            "Camera unavailable: device runs Android {}. "
+            "scrcpy camera capture requires Android 12+."
+        ),
         "camera_no_scrcpy": "scrcpy not found. Install the scrcpy package.",
         "camera_no_device": "No device selected",
     },

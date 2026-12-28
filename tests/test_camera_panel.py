@@ -78,6 +78,7 @@ def _panel(monkeypatch, supported=True, devices=("/dev/video9",), scrcpy="/usr/b
     monkeypatch.setattr(cp, "scrcpy_binary", lambda: scrcpy)
     monkeypatch.setattr(cp, "scrcpy_supports_v4l2", lambda path: supported)
     monkeypatch.setattr(cp, "v4l2loopback_devices", lambda: list(devices))
+    monkeypatch.setattr(cp, "device_android_version", lambda serial: (33, "14"))
     panel = CameraPanel(AdbController(), get_strings("en"))
     panel.set_device("emulator-5554", "Pixel 7")
     return panel
@@ -174,6 +175,7 @@ def test_camera_panel_missing_loopback_blocks_v4l2_start(qapp, monkeypatch):
 
 
 class _FakeCameraSession(QObject):
+    log = pyqtSignal(str)
     started_session = pyqtSignal()
     failed = pyqtSignal(str)
     finished_session = pyqtSignal(int)
@@ -241,6 +243,21 @@ def test_camera_panel_start_stop_webcam_and_device_change(qapp, monkeypatch, tmp
         assert panel._active is False
         assert panel.device == "192.168.1.50:5555"
         assert panel.status_label.text() == ""
+    finally:
+        panel.close()
+
+
+def test_camera_panel_rejects_old_android(qapp, monkeypatch):
+    _FakeCameraSession.instances = []
+    monkeypatch.setattr(cp, "ScrcpySession", _FakeCameraSession)
+    panel = _panel(monkeypatch, supported=False, devices=())
+    monkeypatch.setattr(cp, "device_android_version", lambda serial: (28, "9"))
+    try:
+        panel.start_btn.click()
+        assert _FakeCameraSession.instances == []
+        assert "Android 9" in panel.status_label.text()
+        assert "Android 12+" in panel.status_label.text()
+        assert panel.start_btn.isEnabled()
     finally:
         panel.close()
 

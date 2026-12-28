@@ -104,6 +104,49 @@ class DeviceCard(QFrame):
         super().mouseReleaseEvent(event)
 
 
+class DiscoveredDeviceRow(QFrame):
+    """Clickable discovered-device row with an explicit Connect button."""
+
+    connect_requested = pyqtSignal(str)
+
+    def __init__(self, address: str, name: str, strings: dict, parent=None):
+        super().__init__(parent)
+        self.address = address
+        self.setObjectName("discoveredRow")
+        self.setCursor(Qt.PointingHandCursor)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(10, 6, 10, 6)
+        layout.setSpacing(10)
+
+        text_layout = QVBoxLayout()
+        text_layout.setSpacing(1)
+        if name:
+            self.name_label = QLabel(name)
+            self.name_label.setObjectName("cardTitle")
+            self.address_label = QLabel(address)
+            self.address_label.setObjectName("mono")
+            text_layout.addWidget(self.name_label)
+            text_layout.addWidget(self.address_label)
+        else:
+            self.name_label = QLabel(address)
+            self.name_label.setObjectName("mono")
+            self.address_label = None
+            text_layout.addWidget(self.name_label)
+        layout.addLayout(text_layout, 1)
+
+        self.connect_btn = QPushButton(strings["btn_connect"])
+        self.connect_btn.setObjectName("ghostButton")
+        self.connect_btn.clicked.connect(
+            lambda: self.connect_requested.emit(self.address)
+        )
+        layout.addWidget(self.connect_btn, 0, Qt.AlignVCenter)
+
+    def mouseReleaseEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton:
+            self.connect_requested.emit(self.address)
+        super().mouseReleaseEvent(event)
+
+
 class DevicesPage(QWidget):
     """Home page listing devices with refresh and Wi-Fi connect."""
 
@@ -119,7 +162,7 @@ class DevicesPage(QWidget):
         self._cards: Dict[str, DeviceCard] = {}
         self._info: Dict[str, str] = {}
         self._props: Dict[str, dict] = {}
-        self._discovered: List[str] = []
+        self._discovered: List[dict] = []
         self._discovering = False
         self._build_ui()
 
@@ -334,11 +377,30 @@ class DevicesPage(QWidget):
             error_callback=self._on_discover_error,
         )
 
-    def _on_discovered(self, addresses: list) -> None:
+    def _on_discovered(self, devices: list) -> None:
         self._discovering = False
         self.discover_btn.setEnabled(True)
         self.busy.emit(False)
-        self._discovered = list(addresses or [])
+        normalized: List[dict] = []
+        for item in devices or []:
+            if isinstance(item, str):
+                normalized.append({"address": item, "name": ""})
+            elif isinstance(item, dict):
+                address = str(item.get("address") or "").strip()
+                if address:
+                    normalized.append(
+                        {"address": address, "name": str(item.get("name") or "")}
+                    )
+            else:
+                address = str(getattr(item, "address", "") or "").strip()
+                if address:
+                    normalized.append(
+                        {
+                            "address": address,
+                            "name": str(getattr(item, "name", "") or ""),
+                        }
+                    )
+        self._discovered = normalized
         self._rebuild_discovered()
         if self._discovered:
             self.status.emit(
@@ -362,13 +424,12 @@ class DevicesPage(QWidget):
         if not self._discovered:
             self.discovered_frame.setVisible(False)
             return
-        for address in self._discovered:
-            button = QPushButton(address)
-            button.setCursor(Qt.PointingHandCursor)
-            button.clicked.connect(
-                lambda _checked=False, addr=address: self._connect_discovered(addr)
-            )
-            self.discovered_layout.addWidget(button)
+        for item in self._discovered:
+            address = str(item.get("address") or "")
+            name = str(item.get("name") or "")
+            row = DiscoveredDeviceRow(address, name, self.strings)
+            row.connect_requested.connect(self._connect_discovered)
+            self.discovered_layout.addWidget(row)
         self.discovered_frame.setVisible(True)
 
     def _connect_discovered(self, address: str) -> None:

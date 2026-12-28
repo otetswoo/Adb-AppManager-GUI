@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from PyQt5.QtCore import Qt, pyqtSignal
+from PyQt5.QtCore import Qt, QTimer, pyqtSignal
 from PyQt5.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -16,10 +16,13 @@ from PyQt5.QtWidgets import (
 
 from ..core.adb_controller import AdbController
 from ..core.scrcpy_controller import (
+    SOFTWARE_H264_ENCODER,
     MirrorOptions,
     ScrcpySession,
     auto_quality_for,
     build_scrcpy_command,
+    is_encoder_error,
+    last_error_line,
     scrcpy_binary,
 )
 from ..utils.constants import DEFAULT_SCRCPY_BITRATE, DEFAULT_SCRCPY_MAX_SIZE
@@ -45,6 +48,9 @@ class MirrorPanel(QFrame):
         self._session: Optional[ScrcpySession] = None
         self._active = False
         self._stop_requested = False
+        self._session_log = []
+        self._software_encoder = False
+        self._pending_retry = False
         self.setObjectName("mirrorPanel")
         self._build_ui()
         self._update_buttons()
@@ -183,6 +189,8 @@ class MirrorPanel(QFrame):
     def set_device(self, serial: str, info: str) -> None:
         if self._session is not None or self._active:
             self.on_leave()
+        self._pending_retry = False
+        self._software_encoder = False
         self.device = serial
         self._device_info = info or serial
         self._set_status("")
@@ -220,7 +228,12 @@ class MirrorPanel(QFrame):
         self.hint_label.setText(strings["mirror_no_scrcpy"])
         self._update_auto_quality_hint()
         if self._active:
-            self.status_label.setText(strings["mirror_running_separate"])
+            status = (
+                strings["mirror_running_software"]
+                if self._software_encoder
+                else strings["mirror_running_separate"]
+            )
+            self.status_label.setText(status)
         self._update_buttons()
 
     # -- state ------------------------------------------------------------
@@ -295,6 +308,7 @@ class MirrorPanel(QFrame):
             auto_quality=self.auto_quality_check.isChecked(),
             keyboard_mode=self.keyboard_combo.currentData() or "uhid",
             window_title=self._window_title(),
+            video_encoder=(SOFTWARE_H264_ENCODER if self._software_encoder else ""),
         )
 
     def command_preview(self) -> str:
@@ -353,8 +367,11 @@ class MirrorPanel(QFrame):
 
     def _start_session(self) -> None:
         self._stop_session()
+        self._session_log = []
         options = self._collect_options()
         session = ScrcpySession(options, parent=self)
+        if hasattr(session, "log"):
+            session.log.connect(self._on_session_log)
         session.started_session.connect(self._on_started)
         session.failed.connect(self._on_failed)
         session.finished_session.connect(self._on_finished)
@@ -362,14 +379,23 @@ class MirrorPanel(QFrame):
         self._session = session
         self._active = True
         self._stop_requested = False
+        self._pending_retry = False
         self._update_buttons()
         self._set_status(self.strings["mirror_starting"])
         session.start()
 
+    def _on_session_log(self, line: str) -> None:
+        self._session_log.append(line)
+        if len(self._session_log) > 100:
+            del self._session_log[:-100]
+
     def _on_started(self) -> None:
         if self.sender() is not self._session:
             return
-        self._set_status(self.strings["mirror_running_separate"])
+        if self._software_encoder:
+            self._set_status(self.strings["mirror_running_software"])
+        else:
+            self._set_status(self.strings["mirror_running_separate"])
 
     def _on_stop_clicked(self) -> None:
         self._stop_session(announce=True)
@@ -380,6 +406,7 @@ class MirrorPanel(QFrame):
         was_active = self._active
         self._active = False
         self._stop_requested = True
+        self._pending_retry = False
         if session is not None:
             if session.isRunning():
                 stopped = session.stop_and_wait()
@@ -399,8 +426,31 @@ class MirrorPanel(QFrame):
         self._update_buttons()
         if self._stop_requested:
             self._set_status(self.strings["mirror_stopped"])
+            return
+        if (
+            code != 0
+            and not self._software_encoder
+            and is_encoder_error(self._session_log)
+        ):
+            self._software_encoder = True
+            self._pending_retry = True
+            self._set_status(self.strings["mirror_retrying_software"])
+            device = self.device
+            QTimer.singleShot(200, lambda dev=device: self._retry_with_software(dev))
+            return
+        detail = last_error_line(self._session_log)
+        if code != 0 and detail:
+            self._set_status(self.strings["mirror_failed"].format(detail))
         else:
             self._set_status(self.strings["mirror_finished"].format(code))
+
+    def _retry_with_software(self, expected_device: str) -> None:
+        if not self._pending_retry:
+            return
+        self._pending_retry = False
+        if self.device != expected_device or self._active or self._session is not None:
+            return
+        self._start_session()
 
     def _on_failed(self, message: str) -> None:
         if self.sender() is not self._session:

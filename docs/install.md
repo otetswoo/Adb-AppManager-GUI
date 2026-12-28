@@ -60,18 +60,18 @@ The repository contains build scripts (they assemble packages from the current w
 bash scripts/build_all.sh
 ```
 
-This produces `releases/adb-appmanager-gui_0.9.1_all.deb` and `releases/adb-appmanager-gui-0.9.1-1.noarch.rpm`. Build requirements and individual script usage are in [building.md](building.md).
+This produces `releases/adb-appmanager-gui_0.9.2_all.deb` and `releases/adb-appmanager-gui-0.9.2-1.noarch.rpm`. Build requirements and individual script usage are in [building.md](building.md).
 
 Install on Debian/Ubuntu:
 
 ```sh
-sudo apt install ./releases/adb-appmanager-gui_0.9.1_all.deb
+sudo apt install ./releases/adb-appmanager-gui_0.9.2_all.deb
 ```
 
 Install on ALT Linux:
 
 ```sh
-sudo apt-get install -y -- "$(realpath releases/adb-appmanager-gui-0.9.1-1.noarch.rpm)"
+sudo apt-get install -y -- "$(realpath releases/adb-appmanager-gui-0.9.2-1.noarch.rpm)"
 ```
 
 The scripts install the application into `/opt/adb-appmanager-gui`, add the `adb-appmanager` launcher, a desktop entry and a 256×256 icon. The package asks `pip3` to install PyQt5 at post-install time if it is missing; on distributions with a system PyQt5 package installing it beforehand avoids network access during installation.

@@ -7,6 +7,7 @@ from typing import Callable, Iterable, List, Optional, Sequence
 
 from PyQt5.QtCore import QObject, QThread, pyqtSignal, pyqtSlot
 
+from ..utils.threads import stop_thread
 from ..utils.validators import (
     sanitize_device_id,
     validate_apk_path,
@@ -68,27 +69,52 @@ class AdbWorker(QThread):
         super().__init__(parent)
         self.command = list(command)
         self.timeout = timeout
+        self._process: Optional[subprocess.Popen] = None
+        self._cancelled = False
+
+    def cancel(self) -> None:
+        """Terminate the running command so shutdown does not block."""
+        self._cancelled = True
+        process = self._process
+        if process is not None and process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:
+                pass
 
     def run(self) -> None:
         try:
-            result = subprocess.run(
+            if self._cancelled:
+                return
+            self._process = subprocess.Popen(
                 self.command,
-                capture_output=True,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
                 text=True,
-                timeout=self.timeout,
             )
-            text = ((result.stdout or "") + (result.stderr or "")).strip()
-            if is_command_failure(result.returncode, text):
-                self.failed.emit(text or f"adb exited with code {result.returncode}")
+            try:
+                stdout, stderr = self._process.communicate(timeout=self.timeout)
+            except subprocess.TimeoutExpired:
+                self._process.kill()
+                self._process.communicate()
+                self.failed.emit(f"Command timed out after {self.timeout}s")
+                return
+            if self._cancelled:
+                return
+            text = ((stdout or "") + (stderr or "")).strip()
+            if is_command_failure(self._process.returncode, text):
+                self.failed.emit(
+                    text or f"adb exited with code {self._process.returncode}"
+                )
             else:
                 self.output.emit(text)
         except FileNotFoundError:
             self.failed.emit("adb")
-        except subprocess.TimeoutExpired:
-            self.failed.emit(f"Command timed out after {self.timeout}s")
         except Exception as exc:  # pragma: no cover - defensive
-            self.failed.emit(str(exc))
+            if not self._cancelled:
+                self.failed.emit(str(exc))
         finally:
+            self._process = None
             self.done.emit()
 
 
@@ -108,10 +134,17 @@ class AdbBatchWorker(QThread):
         self.commands = list(commands)
         self.timeout = timeout
         self._cancelled = False
+        self._process: Optional[subprocess.Popen] = None
 
     def cancel(self) -> None:
-        """Request cancellation; current subprocess is allowed to finish."""
+        """Request cancellation and terminate the current command."""
         self._cancelled = True
+        process = self._process
+        if process is not None and process.poll() is None:
+            try:
+                process.terminate()
+            except OSError:
+                pass
 
     def run(self) -> None:
         total = len(self.commands)
@@ -121,31 +154,42 @@ class AdbBatchWorker(QThread):
                 if self._cancelled:
                     break
                 try:
-                    result = subprocess.run(
+                    self._process = subprocess.Popen(
                         list(command),
-                        capture_output=True,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
                         text=True,
-                        timeout=self.timeout,
                     )
-                    text = ((result.stdout or "") + (result.stderr or "")).strip()
-                    ok = not is_command_failure(result.returncode, text)
-                    self.item_done.emit(
-                        label, ok, text or f"exit code {result.returncode}"
-                    )
+                    try:
+                        stdout, stderr = self._process.communicate(timeout=self.timeout)
+                    except subprocess.TimeoutExpired:
+                        self._process.kill()
+                        self._process.communicate()
+                        if self._cancelled:
+                            break
+                        self.item_done.emit(
+                            label, False, f"Command timed out after {self.timeout}s"
+                        )
+                    else:
+                        if self._cancelled:
+                            break
+                        text = ((stdout or "") + (stderr or "")).strip()
+                        ok = not is_command_failure(self._process.returncode, text)
+                        self.item_done.emit(
+                            label, ok, text or f"exit code {self._process.returncode}"
+                        )
                 except FileNotFoundError:
+                    if self._cancelled:
+                        break
                     self.item_done.emit(label, False, "adb")
-                    ok = False
-                except subprocess.TimeoutExpired:
-                    self.item_done.emit(
-                        label, False, f"Command timed out after {self.timeout}s"
-                    )
-                    ok = False
                 except Exception as exc:  # pragma: no cover - defensive
+                    if self._cancelled:
+                        break
                     self.item_done.emit(label, False, str(exc))
-                    ok = False
+                finally:
+                    self._process = None
                 completed += 1
                 self.progress.emit(completed, total, label)
-                del ok
         finally:
             self.done.emit()
 
@@ -262,7 +306,7 @@ class AdbController(QObject):
         return worker
 
     def _start_worker(self, worker: QThread) -> None:
-        worker.done.connect(self._on_worker_done)
+        worker.finished.connect(self._on_worker_finished)
         self.workers.append(worker)
         worker.start()
 
@@ -286,6 +330,18 @@ class AdbController(QObject):
         self._callbacks.pop(id(worker), None)
         if worker in self.workers:
             self.workers.remove(worker)
+        if isinstance(worker, QObject):
+            worker.deleteLater()
+
+    @pyqtSlot()
+    def _on_worker_finished(self) -> None:
+        """Release a worker only after its QThread has actually stopped."""
+        worker = self.sender()
+        self._callbacks.pop(id(worker), None)
+        for index, item in enumerate(self.workers):
+            if item is worker:
+                del self.workers[index]
+                break
         if isinstance(worker, QObject):
             worker.deleteLater()
 
@@ -591,14 +647,16 @@ class AdbController(QObject):
             callback(addresses)
 
     def cleanup(self) -> None:
-        """Stop and release all running workers."""
+        """Stop and release workers without destroying a running QThread."""
         for worker in list(self.workers):
             if worker.isRunning():
-                if isinstance(worker, (AdbBatchWorker, DeviceDiscoveryWorker)):
-                    worker.cancel()
-                worker.quit()
-                worker.wait(2000)
-            worker.deleteLater()
+                try:
+                    worker.finished.disconnect(self._on_worker_finished)
+                except TypeError:
+                    pass
+                stop_thread(worker, timeout_ms=3000)
+            else:
+                worker.deleteLater()
         self.workers.clear()
         self._callbacks.clear()
 

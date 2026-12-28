@@ -7,8 +7,10 @@ import pytest
 from src.android_manager.core import device_discovery
 from src.android_manager.core.device_discovery import (
     DeviceDiscoveryWorker,
+    DiscoveredDevice,
     discover_wifi_devices,
     parse_mdns_services,
+    resolve_device_names,
     scan_hosts_for_port,
     scan_subnet_for_port,
     subnet_hosts,
@@ -111,7 +113,7 @@ def test_discover_wifi_devices_combines_mdns_and_subnet(monkeypatch):
     monkeypatch.setattr(
         device_discovery,
         "query_mdns_services",
-        lambda timeout=5.0: (
+        lambda timeout=5.0, stop_requested=None: (
             "List of discovered mdns services\n"
             "adb-phone _adb-tls-connect._tcp 192.168.1.50:37077\n"
         ),
@@ -127,26 +129,66 @@ def test_discover_wifi_devices_combines_mdns_and_subnet(monkeypatch):
         lambda addresses, port=5555, timeout=0.25, max_workers=64,
         stop_requested=None: ["192.168.1.20"],
     )
+    monkeypatch.setattr(
+        device_discovery,
+        "resolve_device_names",
+        lambda devices, stop_requested=None: list(devices),
+    )
     assert discover_wifi_devices() == [
-        "192.168.1.50:37077",
-        "192.168.1.20:5555",
+        DiscoveredDevice("192.168.1.50:37077", "adb-phone"),
+        DiscoveredDevice("192.168.1.20:5555", ""),
     ]
+
+
+def test_resolve_device_names_queries_adb(monkeypatch):
+    calls = []
+
+    def fake_run_adb(args, timeout=4.0):
+        args = list(args)
+        calls.append(args)
+        if args == ["devices"]:
+            return (
+                "List of devices attached\n"
+                "10.0.0.2:5555\tdevice\n"
+            )
+        if args[:2] == ["-s", "10.0.0.2:5555"]:
+            return "Pixel 7" if any("model" in a for a in args) else "Google"
+        if args[:2] == ["-s", "10.0.0.3:5555"]:
+            return "NextPanel" if any("model" in a for a in args) else "Nextouch"
+        if args == ["connect", "10.0.0.3:5555"]:
+            return "connected to 10.0.0.3:5555"
+        if args == ["disconnect", "10.0.0.3:5555"]:
+            return "disconnected 10.0.0.3:5555"
+        return ""
+
+    monkeypatch.setattr(device_discovery, "_run_adb", fake_run_adb)
+    assert resolve_device_names(
+        [
+            DiscoveredDevice("10.0.0.2:5555", ""),
+            DiscoveredDevice("10.0.0.3:5555", ""),
+        ]
+    ) == [
+        DiscoveredDevice("10.0.0.2:5555", "Google Pixel 7"),
+        DiscoveredDevice("10.0.0.3:5555", "Nextouch NextPanel"),
+    ]
+    assert ["connect", "10.0.0.3:5555"] in calls
+    assert ["disconnect", "10.0.0.3:5555"] in calls
 
 
 def test_discovery_worker_emits_results(monkeypatch):
     monkeypatch.setattr(
         device_discovery,
         "discover_wifi_devices",
-        lambda **kwargs: ["192.168.1.50:5555"],
+        lambda **kwargs: [DiscoveredDevice("192.168.1.50:5555", "Panel")],
     )
     worker = DeviceDiscoveryWorker()
     results = []
     worker.discovered.connect(results.append)
     worker.run()
-    assert results == [["192.168.1.50:5555"]]
+    assert results == [[DiscoveredDevice("192.168.1.50:5555", "Panel")]]
 
 
-def test_ui_discover_shows_addresses_and_connects(qapp, monkeypatch):
+def test_ui_discover_shows_name_and_connects(qapp, monkeypatch):
     monkeypatch.setattr(AdbController, "adb_available", staticmethod(lambda: True))
     pending = {}
 
@@ -168,10 +210,14 @@ def test_ui_discover_shows_addresses_and_connects(qapp, monkeypatch):
     assert pending["callback"] is not None
     assert not page.discover_btn.isEnabled()
 
-    page._on_discovered(["192.168.1.50:37077"])
+    page._on_discovered(
+        [DiscoveredDevice("192.168.1.50:37077", "Pixel 7")]
+    )
     assert page.discover_btn.isEnabled()
     assert not page.discovered_frame.isHidden()
-    assert page._discovered == ["192.168.1.50:37077"]
+    assert page._discovered == [
+        {"address": "192.168.1.50:37077", "name": "Pixel 7"}
+    ]
 
     connected = []
     monkeypatch.setattr(
@@ -179,12 +225,15 @@ def test_ui_discover_shows_addresses_and_connects(qapp, monkeypatch):
         "connect_wifi",
         lambda self, address, callback=None, error_callback=None: connected.append(address),
     )
-    buttons = [
+    rows = [
         page.discovered_layout.itemAt(i).widget()
         for i in range(page.discovered_layout.count())
     ]
-    assert [button.text() for button in buttons] == ["192.168.1.50:37077"]
-    buttons[0].click()
+    assert [row.address for row in rows] == ["192.168.1.50:37077"]
+    assert rows[0].name_label.text() == "Pixel 7"
+    assert rows[0].address_label.text() == "192.168.1.50:37077"
+    assert rows[0].connect_btn.text() == page.strings["btn_connect"]
+    rows[0].connect_btn.click()
     assert page.wifi_input.text() == "192.168.1.50:37077"
     assert connected == ["192.168.1.50:37077"]
     window.close()

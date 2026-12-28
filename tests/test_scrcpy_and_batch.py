@@ -71,6 +71,13 @@ def test_auto_quality_profiles_by_connection():
     assert "--video-bit-rate=4M" in cmd
     assert "--max-size=480" in cmd
 
+    software = MirrorOptions(
+        serial="192.168.1.50:5555",
+        video_encoder="OMX.google.h264.encoder",
+    )
+    cmd = build_scrcpy_command(software, "scrcpy")
+    assert "--video-encoder=OMX.google.h264.encoder" in cmd
+
 
 def test_power_guard_numeric_check():
     assert DevicePowerGuard._is_number("2147483647")

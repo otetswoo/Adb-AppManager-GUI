@@ -30,6 +30,38 @@ AUTO_QUALITY_BY_CONNECTION = {
     "wireless": ("2M", 720),
 }
 
+SOFTWARE_H264_ENCODER = "OMX.google.h264.encoder"
+ENCODER_ERROR_MARKERS = (
+    "start failed",
+    "codecexception",
+    "encoding error",
+    "could not create default video encoder",
+    "failed to initialize video",
+    "video encoder",
+)
+
+
+def is_encoder_error(lines) -> bool:
+    """Return True when scrcpy output indicates a broken hardware encoder."""
+    text = "\n".join(lines or []).lower()
+    return any(marker in text for marker in ENCODER_ERROR_MARKERS)
+
+
+def last_error_line(lines) -> str:
+    """Return the most useful error line from scrcpy output."""
+    for line in reversed(list(lines or [])):
+        text = str(line).strip()
+        lowered = text.lower()
+        if text and (
+            "error" in lowered
+            or "not supported" in lowered
+            or "failed" in lowered
+            or "could not" in lowered
+            or "exception" in lowered
+        ):
+            return text
+    return ""
+
 
 def auto_quality_for(serial: str) -> Tuple[str, int]:
     """Return ``(video_bitrate, max_size)`` for the device connection type."""
@@ -47,6 +79,34 @@ def adb_binary_path() -> Optional[str]:
     return shutil.which("adb")
 
 
+def device_android_version(serial: str) -> Tuple[Optional[int], str]:
+    """Return ``(sdk_level, release)`` of the connected ADB device."""
+    adb = adb_binary_path()
+    if not adb or not serial:
+        return None, ""
+
+    def _getprop(prop: str) -> str:
+        try:
+            result = subprocess.run(
+                [adb, "-s", serial, "shell", "getprop", prop],
+                capture_output=True,
+                text=True,
+                timeout=3,
+            )
+        except Exception:
+            return ""
+        value = (result.stdout or "").strip()
+        return value.splitlines()[0].strip() if value else ""
+
+    sdk_text = _getprop("ro.build.version.sdk")
+    release = _getprop("ro.build.version.release")
+    try:
+        sdk = int(sdk_text) if sdk_text else None
+    except ValueError:
+        sdk = None
+    return sdk, release
+
+
 @dataclass
 class MirrorOptions:
     """Parameters of a scrcpy session."""
@@ -61,6 +121,7 @@ class MirrorOptions:
     auto_quality: bool = False
     keyboard_mode: str = "uhid"
     window_title: str = APP_NAME
+    video_encoder: str = ""
 
 
 def build_scrcpy_command(
@@ -81,6 +142,8 @@ def build_scrcpy_command(
         command.extend(["--keyboard=sdk", "--prefer-text"])
     else:
         command.append(f"--keyboard={options.keyboard_mode or 'uhid'}")
+    if options.video_encoder:
+        command.append(f"--video-encoder={options.video_encoder}")
     if max_size and max_size > 0:
         command.append(f"--max-size={max_size}")
     if options.show_touches:

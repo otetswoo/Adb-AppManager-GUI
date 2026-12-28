@@ -4,6 +4,24 @@ All notable changes to Android App Manager are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions use [Semantic Versioning](https://semver.org/).
 
+## [0.9.2] — 2026-12-28
+
+### Added
+- **Find in network** now shows device names/models next to addresses: mDNS service names and ADB model queries (`ro.product.model` / `ro.product.manufacturer`) for subnet devices.
+- Discovered device rows are clickable and include a **Connect** button; clicking starts `adb connect` and refreshes the device list.
+- Screen mirroring automatically retries with the software H.264 encoder (`OMX.google.h264.encoder`) when the device hardware encoder fails, and remembers this choice for the current device.
+- Camera panel detects Android versions below 12 and explains that scrcpy camera capture requires Android 12+.
+
+### Fixed
+- Fixed `QThread: Destroyed while thread is still running` crashes when closing the app or switching pages while ADB commands, network discovery, label/UAD downloads, recommended-app installation or camera/mirroring sessions are running.
+- ADB and batch workers now terminate their child process on cancellation; mDNS discovery can be cancelled promptly; background threads are waited for or safely detached until `finished`.
+- Screen mirroring no longer fails silently with “finished (code 2)” and no window: scrcpy output is captured, encoder failures trigger the software fallback, and remaining errors show the actual scrcpy message.
+- Camera failures show the last scrcpy error line instead of only an exit code.
+
+### Changed
+- README screenshots and previews updated for the current interface.
+- Documentation updated for version 0.9.2 and network discovery/device names.
+
 ## [0.9.1] — 2026-12-28
 
 ### Added
