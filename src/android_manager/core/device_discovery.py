@@ -80,9 +80,7 @@ def interface_ipv4_prefixes() -> Dict[str, int]:
             if not _is_lan_ipv4(address):
                 continue
             try:
-                network = ipaddress.ip_network(
-                    f"{address}/{netmask}", strict=False
-                )
+                network = ipaddress.ip_network(f"{address}/{netmask}", strict=False)
             except ValueError:
                 continue
             prefixes[address] = network.prefixlen
